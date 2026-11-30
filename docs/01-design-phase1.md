@@ -203,6 +203,7 @@ erDiagram
 | First_Name, Last_Name | text | แยกจาก "ชื่อ-สกุล" ตอนนำเข้า |
 | Major_Code | text, FK → Majors | |
 | Supervisor_User_ID | text, FK → Users | ผู้มอบหมายงานคนเดียว **[K]** |
+| Is_Active | boolean | เพิ่มใน Phase 3: นำเข้ารายชื่อรอบใหม่แล้วไม่มีชื่อ = ปิดการใช้งาน งานเดิมยังอยู่ ไม่ลบแถว |
 | + audit | | |
 
 ### 10.5 `Work_Logs`
@@ -322,6 +323,7 @@ Kinom ขอให้ส่งยอด รอบแรก รอบสอง �
 - ชีต `Terms`, `Rounds`, `Assignments`, `Timesheets`, `Approvals` ในร่างหัวข้อ 7 ของ BLUEPRINT ถูกแทนด้วย `Settings` (เทอมและรอบ), `Students.Supervisor_User_ID`, `Round_Status` และคอลัมน์อนุมัติที่เว้นว่างไว้
 - `View_Approver.html` เปลี่ยนชื่อเป็น `View_Supervisor.html` (v1 ดูอย่างเดียว) และเพิ่ม `Print.html` (หน้าพิมพ์ PDF), `Sessions` ใช้ใน `Auth.gs`
 - เอกสาร Phase 1 รวมเป็นไฟล์เดียวคือเอกสารนี้ แทน `01-requirements.md` + `02-schema.md`
+- Phase 3 เพิ่มคอลัมน์ `Students.Is_Active` (ดูหัวข้อ 10.4) และเอกสาร `docs/04-api.md`, `docs/05-deploy.md`
 
 ## 16. คำถามที่ยังเปิดอยู่
 
