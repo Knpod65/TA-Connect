@@ -63,7 +63,9 @@ function setupAdmin(email, displayName) {
       }, 'SETUP')]);
     }
     cacheRemove_(CONFIG.CACHE.KEY.USERS);
-    return 'เพิ่มผู้ดูแล ' + email + ' แล้ว';
+    var msg = 'เพิ่มผู้ดูแล ' + email + ' แล้ว';
+    Logger.log(msg);
+    return msg;
   });
 }
 
