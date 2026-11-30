@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>TA-Connect หน้าแรกของ TA</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Prompt:wght@500;600;700;800&amp;family=Noto+Sans+Thai:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+:root{
+--color-blurple:#5865f2;--color-blurple-dark:#3442d9;--color-blurple-hover:#8891f2;
+--color-refresh-blue:#161cbb;--color-navy:#1a2081;--color-black:#000000;--color-white:#ffffff;--color-off-white:#f6f6f6;
+--color-surface:rgba(255,255,255,0.1);--color-line:rgba(255,255,255,0.18);
+--color-text-primary:#ffffff;--color-text-muted:rgba(255,255,255,0.7);--color-text-on-light:#000000;
+--color-success:#52f180;--color-warning:#ffc94d;--color-danger:#ff8fa8;
+--font-heading:"Prompt","Noto Sans Thai",sans-serif;--font-body:"Noto Sans Thai","Prompt",sans-serif;
+--radius-button:28px;--radius-card:24px;--radius-field:16px;
+}
+body{margin:0;background:var(--color-navy)}
+a{color:var(--color-blurple-hover)}a:hover{color:var(--color-white)}
+.sky{background-color:var(--color-navy);background-image:radial-gradient(1.5px 1.5px at 12% 8%,var(--color-white) 50%,transparent 52%),radial-gradient(1px 1px at 80% 5%,var(--color-white) 50%,transparent 52%),radial-gradient(1px 1px at 92% 40%,var(--color-white) 50%,transparent 52%),radial-gradient(1px 1px at 6% 70%,var(--color-white) 50%,transparent 52%),radial-gradient(120% 50% at 50% 0%,var(--color-refresh-blue) 0%,transparent 70%)}
+@keyframes ta-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)}}
+.float{animation:ta-float 3.4s ease-in-out infinite}
+.pill{transition:transform .2s ease,background .2s ease}
+.pill:hover{transform:scale(1.02)}
+a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid var(--color-blurple-hover);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){.float{animation:none}.pill:hover{transform:none}}
+</style>
+</helmet>
+<div class="sky" style="width:390px;height:844px;box-sizing:border-box;padding:20px 16px 0;display:flex;flex-direction:column;gap:14px;font-family:var(--font-body);color:var(--color-text-primary);position:relative;overflow:hidden">
+<header style="display:flex;align-items:center;justify-content:space-between;gap:12px">
+<div style="display:flex;flex-direction:column;gap:2px">
+<span style="font-size:13px;color:var(--color-text-muted)">ภาค 2/2569</span>
+<h1 style="margin:0;font-family:var(--font-heading);font-weight:700;font-size:22px;line-height:1.2">สวัสดี นักศึกษา ตัวอย่าง</h1>
+</div>
+<button type="button" aria-label="บัญชีและออกจากระบบ" style="width:44px;height:44px;border-radius:22px;border:1px solid var(--color-line);background:var(--color-surface);color:var(--color-white);font-family:var(--font-heading);font-weight:700;font-size:16px;cursor:pointer">นต</button>
+</header>
+<section aria-label="ความคืบหน้าทั้งเทอม" style="position:relative;border-radius:32px;background:var(--color-blurple-dark);padding:20px 20px 22px;overflow:hidden;display:flex;flex-direction:column;gap:10px">
+<img src="/_blob/8ea88d4da26e2308cf99bf6f0f470b3b" alt="" aria-hidden="true" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0.35">
+<img class="float" src="/_blob/9fe59a972a3329a8ef63a081f3d11c8f" alt="" aria-hidden="true" style="position:absolute;right:8px;top:8px;width:84px;height:84px;border-radius:42px">
+<span style="position:relative;font-size:14px;font-weight:600">ลงไปแล้วทั้งเทอม</span>
+<p style="position:relative;margin:0;font-family:var(--font-heading);font-weight:800;font-size:40px;line-height:1.05;letter-spacing:-0.02em">52 ชม. 30 นาที</p>
+<div role="progressbar" aria-label="ความคืบหน้าสู่เป้า 80 ชั่วโมง" aria-valuemin="0" aria-valuemax="80" aria-valuenow="52.5" style="position:relative;height:12px;border-radius:6px;background:rgba(255,255,255,0.25);overflow:hidden">
+<div style="width:65.6%;height:100%;border-radius:6px;background:var(--color-white)"></div>
+</div>
+<div style="position:relative;display:flex;justify-content:space-between;font-size:14px">
+<span>เป้า 80 ชม.</span>
+<strong>อีก 27 ชม. 30 นาที</strong>
+</div>
+</section>
+<div role="status" style="display:flex;gap:12px;align-items:flex-start;background:var(--color-off-white);color:var(--color-text-on-light);border-radius:20px;padding:14px 16px">
+<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" style="flex:none;margin-top:2px"><path d="M12 3l10 18H2z" fill="var(--color-warning)" stroke="var(--color-black)" stroke-width="1.5" stroke-linejoin="round"></path><path d="M12 10v5M12 18v.5" stroke="var(--color-black)" stroke-width="2" stroke-linecap="round"></path></svg>
+<div style="display:flex;flex-direction:column;gap:8px">
+<p style="margin:0;font-size:14px;line-height:1.5"><strong>ช่วงที่ 1 ยืนยันแล้ว</strong> นำ PDF ไปให้ผู้มอบหมายงานเซ็น แล้วอัปโหลดเข้า Assignment ใน Teams</p>
+<label style="display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;min-height:32px"><input type="checkbox" style="width:20px;height:20px;accent-color:var(--color-blurple-dark)">อัปโหลดเข้า Teams แล้ว</label>
+</div>
+</div>
+<section aria-label="ช่วงที่ 1" style="background:var(--color-surface);border:1px solid var(--color-line);border-radius:var(--radius-card);padding:16px;display:flex;flex-direction:column;gap:10px">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+<h2 style="margin:0;font-family:var(--font-heading);font-weight:700;font-size:18px">ช่วงที่ 1</h2>
+<span style="display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border-radius:999px;background:var(--color-success);color:var(--color-text-on-light);font-size:13px;font-weight:600">ยืนยันแล้ว · ฉบับที่ 2</span>
+</div>
+<div style="display:flex;justify-content:space-between;font-size:14px;color:var(--color-text-muted)"><span>16 พ.ย. 2026 – 24 ม.ค. 2027</span><strong style="color:var(--color-text-primary)">38 ชม. 15 นาที</strong></div>
+<div style="display:flex;gap:8px">
+<button type="button" class="pill" style="flex:1;height:44px;border:0;border-radius:var(--radius-button);background:var(--color-white);color:var(--color-text-on-light);font-family:var(--font-heading);font-weight:600;font-size:15px;cursor:pointer">พิมพ์ PDF</button>
+<button type="button" class="pill" style="flex:1;height:44px;border:1px solid var(--color-line);border-radius:var(--radius-button);background:transparent;color:var(--color-white);font-family:var(--font-heading);font-weight:600;font-size:15px;cursor:pointer">ยกเลิกการยืนยัน</button>
+</div>
+</section>
+<section aria-label="ช่วงที่ 2" style="background:var(--color-surface);border:1px solid var(--color-line);border-radius:var(--radius-card);padding:16px;display:flex;flex-direction:column;gap:10px">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+<h2 style="margin:0;font-family:var(--font-heading);font-weight:700;font-size:18px">ช่วงที่ 2</h2>
+<span style="padding:4px 12px;border-radius:999px;border:1px solid var(--color-line);font-size:13px;font-weight:600">กำลังลงงาน</span>
+</div>
+<div style="display:flex;justify-content:space-between;font-size:14px;color:var(--color-text-muted)"><span>23 ม.ค. – 12 มี.ค. 2027</span><strong style="color:var(--color-text-primary)">14 ชม. 15 นาที</strong></div>
+<button type="button" class="pill" style="height:44px;border:0;border-radius:var(--radius-button);background:var(--color-blurple-dark);color:var(--color-white);font-family:var(--font-heading);font-weight:600;font-size:15px;cursor:pointer">ยืนยันช่วงนี้</button>
+</section>
+<p style="margin:0;font-size:12px;color:var(--color-text-muted);text-align:center">อัปเดตล่าสุด 27 พ.ย. 2026 13:03 น.</p>
+<a href="Log.dc.html" class="pill" style="position:absolute;left:16px;right:16px;bottom:20px;height:56px;border-radius:var(--radius-button);background:var(--color-white);color:var(--color-text-on-light);font-family:var(--font-heading);font-weight:700;font-size:17px;display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;box-shadow:0 8px 32px rgba(0,0,0,0.3)"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" stroke="var(--color-black)" stroke-width="2.6" stroke-linecap="round"></path></svg>ลงงานใหม่</a>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>TA-Connect PDF รายช่วง</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Prompt:wght@600;700&amp;family=Noto+Sans+Thai:wght@400;600&amp;display=swap" rel="stylesheet">
+<style>
+:root{--print-ink:#111111;--print-muted:#555555;--print-rule:#333333;--print-paper:#ffffff;--font-heading:"Prompt","Noto Sans Thai",sans-serif;--font-body:"Noto Sans Thai","Prompt",sans-serif}
+body{margin:0;background:var(--print-paper)}
+a{color:var(--print-ink)}a:hover{color:var(--print-ink)}
+.pt th,.pt td{border:1px solid var(--print-rule);padding:7px 10px;font-size:14px;line-height:1.45;vertical-align:top}
+.pt th{font-weight:600;text-align:center;background:#eeeeee}
+</style>
+</helmet>
+<div style="width:794px;height:1123px;box-sizing:border-box;padding:56px 60px 40px;background:var(--print-paper);color:var(--print-ink);font-family:var(--font-body);display:flex;flex-direction:column;gap:16px">
+<header style="text-align:center;display:flex;flex-direction:column;gap:4px">
+<h1 style="margin:0;font-family:var(--font-heading);font-weight:700;font-size:20px;line-height:1.35">ตารางปฏิบัติงานสำหรับนักศึกษาผู้ช่วยงานอาจารย์/สำนักงาน</h1>
+<p style="margin:0;font-size:15px">คณะรัฐศาสตร์และรัฐประศาสนศาสตร์ มหาวิทยาลัยเชียงใหม่</p>
+<p style="margin:0;font-size:15px">ภาคการศึกษาที่ 2 ปีการศึกษา 2569 · ช่วงที่ 1 · ระยะเวลาปฏิบัติงาน 16 พ.ย. 2026 ถึง 24 ม.ค. 2027</p>
+</header>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 24px;font-size:15px">
+<span><strong>ชื่อ-สกุล</strong> นางสาวนักศึกษา ตัวอย่าง</span>
+<span><strong>รหัสนักศึกษา</strong> 660610901</span>
+<span><strong>สาขาวิชา</strong> รัฐศาสตร์</span>
+<span><strong>ผู้มอบหมายงาน</strong> อ.ตัวอย่าง ใจดี</span>
+</div>
+<table class="pt" style="width:100%;border-collapse:collapse">
+<thead><tr><th style="width:48px">ลำดับ</th><th>ภาระงานที่ได้รับมอบหมาย</th><th style="width:112px">วัน/เดือน/ปี</th><th style="width:110px">จำนวนชั่วโมง</th></tr></thead>
+<tbody>
+<sc-for list="{{ rows }}" as="r" hint-placeholder-count="8">
+<tr><td style="text-align:center">{{ r.no }}</td><td>{{ r.task }}<sc-if value="{{ r.hasFor }}" hint-placeholder-val="{{ false }}"><br><span style="font-size:13px;color:var(--print-muted)">ทำให้: {{ r.forWho }}</span></sc-if></td><td style="text-align:center;white-space:nowrap">{{ r.date }}</td><td style="text-align:right;white-space:nowrap">{{ r.time }}</td></tr>
+</sc-for>
+<tr><td colspan="3" style="text-align:right;font-weight:600">รวมจำนวนชั่วโมงช่วงที่ 1</td><td style="text-align:right;font-weight:700;white-space:nowrap">38 ชม. 15 น.</td></tr>
+</tbody>
+</table>
+<div style="display:flex;justify-content:flex-end;margin-top:12px">
+<div style="width:320px;display:flex;flex-direction:column;align-items:center;gap:10px;font-size:15px">
+<span>ลงชื่อ ...................................................... ผู้มอบหมายงาน</span>
+<span>( อ.ตัวอย่าง ใจดี )</span>
+<span>วันที่ ........ / ........ / ............</span>
+</div>
+</div>
+<section aria-label="หมายเหตุ" style="margin-top:auto;font-size:12px;line-height:1.55;color:var(--print-ink)">
+<strong style="font-size:13px">หมายเหตุ</strong>
+<ol style="margin:4px 0 0;padding-left:20px;display:flex;flex-direction:column;gap:2px">
+<li>นักศึกษาต้องให้อาจารย์หรือเจ้าหน้าที่ที่มอบหมายงานเซ็นรับรองการปฏิบัติงานของนักศึกษาก่อนส่งเข้ามาใน Assignment ของ Microsoft Team</li>
+<li>นักศึกษาสามารถ Print ตารางปฏิบัติงานที่กรอกเสร็จเรียบร้อยแล้วให้อาจารย์หรือเจ้าหน้าที่เซ็นรับรอง หรือสามารถเซ็นเป็นลายเซ็นอิเล็กทรอนิกส์ได้</li>
+<li>ให้นักศึกษาส่งไฟล์ตารางปฏิบัติงานที่กรอกรายละเอียดและมีลายเซ็นรับรองเรียบร้อยเข้ามาใน Assignment ของ Microsoft Team ภายในวันและเวลาที่กำหนด ในกรณีที่นักศึกษาไม่ส่งตารางปฏิบัติงานภายในวันและเวลาที่กำหนด โดยไม่มีการแจ้งเหตุผลที่เหมาะสม จะมีผลต่อการประเมินการให้ค่าตอบแทน และการพิจารณาการสมัครของทุนนักศึกษาผู้ช่วยงาน (TA) ในภาคการศึกษาต่อไป</li>
+</ol>
+</section>
+<footer style="display:flex;justify-content:space-between;border-top:1px solid var(--print-rule);padding-top:8px;font-size:12px;color:var(--print-muted)">
+<span>TA-Connect · ฉบับที่ 2 · พิมพ์เมื่อ 24 ม.ค. 2027 21:10 น.</span>
+<span>อ้างอิง R1-660610901-v2</span>
+</footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":794,"height":1123}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const d = [
+      ['จัดเตรียมเอกสารประกอบการสอน วิชาการเมืองการปกครองเบื้องต้น', '', '18 พ.ย. 2026', '2 ชม. 30 น.'],
+      ['ตรวจรายชื่อนักศึกษาและบันทึกการเข้าเรียน', '', '21 พ.ย. 2026', '1 ชม. 45 น.'],
+      ['จัดห้องและลงทะเบียนผู้เข้าร่วมสัมมนา', 'งานกิจการนักศึกษา', '2 ธ.ค. 2026', '4 ชม. 00 น.'],
+      ['บันทึกคะแนนงานย่อยลงระบบ', '', '9 ธ.ค. 2026', '3 ชม. 00 น.'],
+      ['สแกนและจัดเก็บเอกสารรายวิชา', '', '16 ธ.ค. 2026', '5 ชม. 15 น.'],
+      ['ช่วยคุมสอบและจัดชุดข้อสอบกลางภาค', '', '6 ม.ค. 2027', '8 ชม. 00 น.'],
+      ['เตรียมสื่อนำเสนอสำหรับการบรรยาย', '', '13 ม.ค. 2027', '6 ชม. 30 น.'],
+      ['สรุปผลแบบประเมินรายวิชา', '', '20 ม.ค. 2027', '7 ชม. 15 น.']
+    ];
+    return { rows: d.map((x, i) => ({ no: i + 1, task: x[0], hasFor: !!x[1], forWho: x[1], date: x[2], time: x[3] })) };
+  }
+}
+</script>
+</body>
+</html>

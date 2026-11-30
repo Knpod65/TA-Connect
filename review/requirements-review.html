@@ -1,0 +1,287 @@
+<title>ทบทวนความต้องการ TA-Connect</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bai+Jamjuree:wght@500;600;700&family=IBM+Plex+Sans+Thai:wght@400;500;600&display=swap">
+<style>
+/* Layout: one reading column of numbered review items, grouped by topic; sticky progress bar; answer bar per item. */
+:root{
+  --bg:#F3F6F4; --surface:#FFFFFF; --ink:#16231C; --ink-2:#4A5A51; --line:#D9E2DC;
+  --brand:#1F5B3F; --brand-soft:#E3EFE8;
+  --yes:#1F7A4A; --yes-soft:#E1F3E8; --no:#B23B2E; --no-soft:#FBE6E3; --edit:#9A6300; --edit-soft:#FCF0D9;
+  --font-display:'Bai Jamjuree','IBM Plex Sans Thai',Tahoma,sans-serif;
+  --font-body:'IBM Plex Sans Thai','Sarabun',Tahoma,'Leelawadee UI',sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#101814; --surface:#18231D; --ink:#E7EFEA; --ink-2:#A6B8AD; --line:#2C3B33;
+  --brand:#7FC79F; --brand-soft:#1E3328;
+  --yes:#6FD39A; --yes-soft:#173325; --no:#F08A7C; --no-soft:#3A1D19; --edit:#F2C063; --edit-soft:#352812; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#101814; --surface:#18231D; --ink:#E7EFEA; --ink-2:#A6B8AD; --line:#2C3B33;
+  --brand:#7FC79F; --brand-soft:#1E3328;
+  --yes:#6FD39A; --yes-soft:#173325; --no:#F08A7C; --no-soft:#3A1D19; --edit:#F2C063; --edit-soft:#352812; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:400 16px/1.75 var(--font-body);margin:0}
+.wrap{max-width:760px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:32px 96px}
+h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
+h1{font-size:clamp(28px,5vw,38px);line-height:1.35}
+.eyebrow{font-size:13px;letter-spacing:.06em;color:var(--brand);font-weight:600}
+.intro{display:grid;gap:12px;margin-bottom:24px}
+.intro p{margin:0;color:var(--ink-2);max-width:62ch}
+.howto{display:flex;flex-wrap:wrap;gap:8px;font-size:14px}
+.howto span{padding:2px 10px;border-radius:999px}
+.howto .y{background:var(--yes-soft);color:var(--yes)}.howto .n{background:var(--no-soft);color:var(--no)}.howto .e{background:var(--edit-soft);color:var(--edit)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+.progress{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);padding:10px 0;border-bottom:1px solid var(--line);margin-bottom:16px;display:flex;align-items:center;gap:12px;font-size:14px;color:var(--ink-2)}
+.bar{flex:1;height:6px;background:var(--line);border-radius:999px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--brand);transition:width .25s}
+.count{font-variant-numeric:tabular-nums;white-space:nowrap}
+section.group{display:grid;gap:12px;margin-top:28px}
+section.group>h2{font-size:20px;color:var(--brand)}
+.item{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px 18px;display:grid;gap:10px;border-left:4px solid var(--line)}
+.item[data-choice="yes"]{border-left-color:var(--yes)}.item[data-choice="no"]{border-left-color:var(--no)}.item[data-choice="edit"]{border-left-color:var(--edit)}
+.item h3{font-size:17px;line-height:1.5;display:flex;gap:10px}
+.item h3 .no{color:var(--ink-2);font-variant-numeric:tabular-nums;min-width:1.6em}
+.item p{margin:0;color:var(--ink-2);min-width:0}
+.ex{font-size:14px;background:var(--brand-soft);border-radius:8px;padding:8px 12px;color:var(--ink)}
+.ask{font-size:14px;color:var(--edit);font-weight:500}
+.choices{display:flex;flex-wrap:wrap;gap:8px}
+.choices button{font:500 15px/1 var(--font-body);padding:9px 16px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer;min-height:40px}
+.choices button:hover{border-color:var(--ink-2)}
+.choices button:focus-visible,textarea:focus-visible,input:focus-visible,.primary:focus-visible,.ghost:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+.choices button[aria-pressed="true"][data-v="yes"]{background:var(--yes-soft);border-color:var(--yes);color:var(--yes)}
+.choices button[aria-pressed="true"][data-v="no"]{background:var(--no-soft);border-color:var(--no);color:var(--no)}
+.choices button[aria-pressed="true"][data-v="edit"]{background:var(--edit-soft);border-color:var(--edit);color:var(--edit)}
+textarea,input[type=text]{width:100%;font:400 15px/1.6 var(--font-body);color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+textarea{min-height:84px;resize:vertical}
+label.lbl{font-size:14px;color:var(--ink-2);display:grid;gap:4px}
+.final{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:18px;display:grid;gap:14px;margin-top:28px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:560px){.row2{grid-template-columns:1fr}}
+.actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.primary{font:600 16px/1 var(--font-body);background:var(--brand);color:var(--surface);border:0;border-radius:10px;padding:12px 22px;cursor:pointer;min-height:44px}
+.primary[disabled]{opacity:.55;cursor:progress}
+.ghost{font:500 15px/1 var(--font-body);background:transparent;color:var(--brand);border:1px solid var(--brand);border-radius:10px;padding:11px 18px;cursor:pointer;min-height:44px}
+.status{font-size:14px;color:var(--ink-2)}
+.status.ok{color:var(--yes)}.status.err{color:var(--no)}
+.copybox{display:grid;gap:8px}
+.copybox textarea{min-height:160px;font-size:13px}
+footer{margin-top:32px;font-size:13px;color:var(--ink-2)}
+@media (prefers-reduced-motion:reduce){.bar i{transition:none}}
+</style>
+
+<div class="wrap">
+  <header class="intro">
+    <div class="eyebrow">คณะรัฐศาสตร์และรัฐประศาสนศาสตร์ · ระบบลงชั่วโมงนักศึกษาช่วยงาน (TA)</div>
+    <h1>ช่วยตรวจว่าเราเข้าใจถูกไหม</h1>
+    <p>เรากำลังทำเว็บแทนตารางปฏิบัติงาน TA แบบไฟล์ Word ที่ส่งทาง Teams ด้านล่างคือสิ่งที่เราเข้าใจว่าระบบควรทำ รบกวนอ่านทีละข้อแล้วกดเลือกหนึ่งปุ่ม ใช้เวลาประมาณ 10 นาที</p>
+    <div class="howto"><span class="y">ใช่ = ถูกต้องแล้ว</span><span class="n">ไม่ใช่ = ไม่ควรเป็นแบบนี้</span><span class="e">แก้ไข = ใกล้แล้ว แต่ขอปรับ</span></div>
+    <p>ถ้าเลือก "ไม่ใช่" หรือ "แก้ไข" จะมีช่องให้เล่าว่าควรเป็นอย่างไร เขียนเป็นภาษาธรรมดาได้เลย</p>
+  </header>
+
+  <div class="progress" aria-live="polite"><div class="bar"><i id="barFill"></i></div><span class="count" id="countText">ตอบแล้ว 0 จาก 0 ข้อ</span></div>
+
+  <div id="groups"></div>
+
+  <section class="final" aria-labelledby="finalTitle">
+    <h2 id="finalTitle">ข้อเสนอแนะเพิ่มเติม</h2>
+    <label class="lbl" for="extra">มีอะไรที่เรายังไม่ได้ถาม หรืออยากให้ระบบช่วยอีกไหม
+      <textarea id="extra" placeholder="เช่น อยากให้มีอะไรเพิ่ม หรือมีปัญหาที่เจอบ่อยตอนรวบรวมตาราง TA"></textarea>
+    </label>
+    <div class="row2">
+      <label class="lbl" for="who">ชื่อผู้ตอบ
+        <input type="text" id="who" autocomplete="name" placeholder="ชื่อ-นามสกุล">
+      </label>
+      <label class="lbl" for="role">ตำแหน่ง / หน่วยงาน
+        <input type="text" id="role" placeholder="เช่น เจ้าหน้าที่งานบริการการศึกษา">
+      </label>
+    </div>
+    <div class="actions">
+      <button class="primary" id="sendBtn" type="button">ส่งคำตอบ</button>
+      <span class="status" id="status" role="status"></span>
+    </div>
+    <div class="copybox" id="copyBox" hidden>
+      <p class="status" id="copyHint">ถ้าส่งในหน้านี้ไม่ได้ ให้คัดลอกข้อความด้านล่าง แล้วส่งกลับทาง LINE หรืออีเมลให้ผู้พัฒนาระบบ</p>
+      <textarea id="copyText" readonly aria-label="คำตอบทั้งหมดแบบข้อความ"></textarea>
+      <div class="actions"><button class="ghost" id="copyBtn" type="button">คัดลอกคำตอบทั้งหมด</button><span class="status" id="copyStatus" role="status"></span></div>
+    </div>
+  </section>
+
+  <footer>คำตอบของคุณจะถูกใช้เพื่อออกแบบระบบเท่านั้น หน้านี้ไม่ได้เก็บข้อมูลนักศึกษา</footer>
+</div>
+
+<script>
+const GROUPS = [
+  {title:"ภาพรวม", items:[
+    {id:"name", q:"ตั้งชื่อระบบว่า “TA-Connect”", d:"ชื่อนี้จะอยู่บนหน้าเว็บ อีเมลรหัสเข้าระบบ และหัวเอกสาร ถ้ามีชื่อที่คณะชอบกว่า เลือก “แก้ไข” แล้วเสนอมาได้เลย"},
+    {id:"scope", q:"รุ่นแรกเริ่มใช้หลังประกาศรายชื่อ TA แล้ว", d:"ระบบดูแลแค่การลงงาน การยืนยัน และสรุปชั่วโมง ส่วนการรับสมัครและคัดเลือกยังทำแบบเดิมไปก่อน"},
+  ]},
+  {title:"ใครใช้ทำอะไร", items:[
+    {id:"ta-log", q:"TA ลงงานเองในเว็บได้ทุกวัน ทั้งในมือถือและคอมพิวเตอร์", d:"แต่ละบรรทัดมี วันที่ ภาระงาน และจำนวนชั่วโมง แทนการกรอกในไฟล์ Word ช่องภาระงานพิมพ์ได้ยาวสูงสุด 1,000 คำ"},
+    {id:"one-sup", q:"TA หนึ่งคนมีผู้มอบหมายงานคนเดียวต่อภาค", d:"ถ้า TA ไปช่วยอาจารย์หรือหน่วยงานอื่น ก็ลงงานนั้นได้ และพิมพ์ว่า “ทำให้ใคร” ไว้ แต่ผู้มอบหมายงานคนเดิมเป็นคนดูและเซ็นให้", ex:"ตัวอย่าง: “จัดเตรียมห้องสัมมนา · ทำให้: งานกิจการนักศึกษา · 2 ชม. 30 นาที”"},
+    {id:"sup-view", q:"อาจารย์และเจ้าหน้าที่ผู้มอบหมายงานเข้ามาดูงานของ TA ในความดูแลได้ แต่ไม่ต้องกดอนุมัติในระบบ", d:"การรับรองยังใช้วิธีเซ็นบนเอกสารเหมือนเดิม"},
+    {id:"admin", q:"เจ้าหน้าที่ผู้ดูแลระบบตั้งค่าเทอม วันยืนยัน และนำเข้ารายชื่อ TA จาก Excel เองได้", d:"ใช้ไฟล์หน้าตาเดียวกับ “ตารางสรุปทุนนักศึกษาช่วยงาน” ที่ทำอยู่แล้ว ระบบจะจัดรหัสนักศึกษา ชื่อสาขา และคำนำหน้าที่เขียนไม่เหมือนกันให้เอง"},
+  ]},
+  {title:"การเข้าระบบ", items:[
+    {id:"login", q:"เข้าระบบด้วยอีเมล @cmu.ac.th แล้วรับรหัส 6 หลักทางอีเมล", d:"ไม่ต้องจำรหัสผ่าน เข้าครั้งหนึ่งแล้วอยู่ในระบบได้ 7 วันในเครื่องเดิม คนที่ไม่มีรายชื่อในระบบจะเข้าไม่ได้"},
+  ]},
+  {title:"การลงชั่วโมง", items:[
+    {id:"minutes", q:"กรอกจำนวนชั่วโมงเป็นตัวเลข ทศนิยมได้ไม่เกิน 2 ตำแหน่ง แล้วระบบรวมให้อัตโนมัติ", d:"ไม่จำกัดว่างานหนึ่งต้องกี่ชั่วโมง", ex:"ตัวอย่าง: 0.75 (= 45 นาที) หรือ 3.25 (= 3 ชม. 15 นาที)", ask:"ถ้าสะดวกกว่า ระบบให้กรอกเป็นชั่วโมงกับนาที แล้วแปลงเป็นทศนิยมให้เองก็ได้ ช่วยบอกว่าแบบไหนนักศึกษาใช้ง่ายกว่า"},
+    {id:"target", q:"เป้าหมาย 80 ชั่วโมงต่อเทอม และระบบบอกว่าเหลืออีกเท่าไร", d:"ลงเกิน 80 ชั่วโมงได้ ระบบจะขึ้นว่า “ครบเป้าแล้ว” แต่ยังลงต่อได้ ไม่มีเป้าแยกรายช่วง", ex:"ตัวอย่าง: “ลงแล้ว 52 ชม. 30 นาที · เหลืออีก 27 ชม. 30 นาที”"},
+    {id:"rounds", q:"ภาคนี้แบ่งเป็น 2 ช่วง ตามวันที่ที่งานทุนแจ้งมา และผู้ดูแลเปลี่ยนวันเองได้ทุกเทอม", d:"ถ้านักศึกษาลงวันที่ที่ไม่อยู่ในช่วงที่เลือก ระบบจะเตือนให้เลือกช่วงให้ถูกต้อง", ex:"ช่วงที่ 1: 16 พ.ย. 2569 ถึง 24 ม.ค. 2570 · ช่วงที่ 2: 23 ม.ค. 2570 ถึง 12 มี.ค. 2570", ask:"วันที่ 23 และ 24 ม.ค. 2570 อยู่ทั้งสองช่วง งานของสองวันนี้ควรนับเป็นช่วงไหน หรือให้นักศึกษาเลือกเอง"},
+    {id:"open", q:"หมดช่วงแล้วก็ไม่ปิดระบบ TA กลับไปแก้งานช่วงก่อนได้ตลอดเทอม", d:"ถ้ายืนยันหลังวันสิ้นสุดของช่วง ระบบแค่บันทึกไว้ว่า “ยืนยันหลังกำหนด” ให้เจ้าหน้าที่เห็น"},
+    {id:"cancel", q:"ถ้ายืนยันช่วงไหนไปแล้วอยากแก้ ต้องกด “ยกเลิกการยืนยัน” ก่อน แล้วยืนยันกับพิมพ์ใหม่", d:"เพื่อให้เอกสารที่อาจารย์เซ็นตรงกับข้อมูลในระบบเสมอ ทุกฉบับมีเลขฉบับและเวลาพิมพ์ จะได้ดูออกว่าฉบับไหนใหม่สุด"},
+  ]},
+  {title:"เอกสาร PDF", items:[
+    {id:"pdf-round", q:"ยืนยันรอบแล้ว TA ได้ PDF หน้าตาเหมือนแบบฟอร์มเดิม มีช่องให้ผู้มอบหมายงานเซ็น", d:"มีหัวเอกสาร ชื่อ รหัส ตารางงาน ยอดรวมชั่วโมง หมายเหตุ 3 ข้อเดิม และช่องลงชื่อพร้อมวันที่"},
+    {id:"upload", q:"TA นำ PDF ไปให้เซ็น แล้วอัปโหลดเข้า Assignment ใน Teams เอง โดยระบบเตือนให้", d:"หน้าแรกของ TA มีป้ายเตือนจนกว่าจะติ๊กว่า “อัปโหลดแล้ว” แต่ระบบไม่ได้ไปตรวจใน Teams จริง"},
+    {id:"pdf-term", q:"จบรอบ 2 แล้ว TA ได้ PDF ภาพรวมทั้งเทอมไว้ทบทวนตัวเอง", d:"เทียบรอบ 1 กับรอบ 2 เทียบกับเป้า 80 ชั่วโมง และดูว่าช่วยงานใครไปเท่าไร ฉบับนี้ไม่มีช่องเซ็น"},
+  ]},
+  {title:"ข้อมูลและสรุปผล", items:[
+    {id:"privacy", q:"ระบบไม่เก็บเบอร์โทรและ LINE ID ของนักศึกษา", d:"เก็บแค่ชื่อ รหัส สาขา อีเมล และผู้มอบหมายงาน เพราะเท่านี้ก็พอสำหรับระบบ"},
+    {id:"term", q:"ทุกต้นเทอมระบบเริ่มนับใหม่ แต่เก็บสำเนาข้อมูลเทอมเก่าไว้", d:"ถ้ามีคนถามย้อนหลังก็เปิดดูได้ ส่วนหน้าเว็บจะแสดงแค่เทอมปัจจุบัน"},
+    {id:"export", q:"เจ้าหน้าที่ดึงตารางสรุปได้ หนึ่งแถวต่อ TA หนึ่งคน", d:"มีคอลัมน์ รหัส ชื่อ สาขา ผู้มอบหมายงาน ชั่วโมงรอบ 1 ชั่วโมงรอบ 2 ยอดรวม สถานะยืนยันแต่ละรอบ และติ๊กอัปโหลด", ask:"ถ้าต้องการคอลัมน์อื่น หรืออยากได้เป็น Excel หรือ PDF บอกได้เลย"},
+  ]},
+];
+const ALL = GROUPS.flatMap(g => g.items);
+const LABEL = {yes:"ใช่", no:"ไม่ใช่", edit:"แก้ไข"};
+const state = {answers:{}, extra:"", who:"", role:""};
+const DRAFT_KEY = "ta-connect-review-draft";
+
+function loadDraft(){ try{ const s = JSON.parse(localStorage.getItem(DRAFT_KEY)||"null"); if(s && s.answers) Object.assign(state, s); }catch(e){} }
+function saveDraft(){ try{ localStorage.setItem(DRAFT_KEY, JSON.stringify(state)); }catch(e){} }
+
+function el(tag, cls, text){ const n = document.createElement(tag); if(cls) n.className = cls; if(text!=null) n.textContent = text; return n; }
+
+function render(){
+  const root = document.getElementById("groups");
+  root.textContent = "";
+  let n = 0;
+  GROUPS.forEach(g => {
+    const sec = el("section","group"); sec.appendChild(el("h2",null,g.title));
+    g.items.forEach(it => {
+      n++;
+      const a = state.answers[it.id] || {};
+      const card = el("article","item"); card.dataset.id = it.id; if(a.choice) card.dataset.choice = a.choice;
+      const h = el("h3"); h.appendChild(el("span","no",String(n))); h.appendChild(el("span",null,it.q)); card.appendChild(h);
+      if(it.d) card.appendChild(el("p",null,it.d));
+      if(it.ex) card.appendChild(el("p","ex",it.ex));
+      if(it.ask) card.appendChild(el("p","ask",it.ask));
+      const ch = el("div","choices"); ch.setAttribute("role","group"); ch.setAttribute("aria-label","คำตอบข้อ "+n);
+      ["yes","no","edit"].forEach(v => {
+        const b = el("button",null,LABEL[v]); b.type = "button"; b.dataset.v = v; b.setAttribute("aria-pressed", String(a.choice===v));
+        b.addEventListener("click", () => choose(it.id, v));
+        ch.appendChild(b);
+      });
+      card.appendChild(ch);
+      const needNote = a.choice==="no" || a.choice==="edit" || (it.ask && a.choice);
+      const lab = el("label","lbl"); lab.hidden = !needNote;
+      const tid = "note-"+it.id; lab.htmlFor = tid;
+      lab.appendChild(document.createTextNode(a.choice==="yes" ? "ความเห็นเพิ่มเติม (ถ้ามี)" : a.choice==="no" ? "ควรเป็นอย่างไร" : "อยากให้ปรับตรงไหน"));
+      const ta = el("textarea"); ta.id = tid; ta.value = a.note || "";
+      ta.addEventListener("input", () => { (state.answers[it.id] = state.answers[it.id] || {}).note = ta.value; saveDraft(); });
+      lab.appendChild(ta); card.appendChild(lab);
+      sec.appendChild(card);
+    });
+    root.appendChild(sec);
+  });
+  updateProgress();
+}
+
+function choose(id, v){
+  const a = state.answers[id] = state.answers[id] || {};
+  a.choice = v; saveDraft();
+  const card = document.querySelector('.item[data-id="'+id+'"]');
+  const it = ALL.find(x => x.id===id);
+  card.dataset.choice = v;
+  card.querySelectorAll(".choices button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.v===v)));
+  const lab = card.querySelector("label.lbl");
+  const show = v!=="yes" || !!it.ask;
+  lab.hidden = !show;
+  lab.firstChild.nodeValue = v==="yes" ? "ความเห็นเพิ่มเติม (ถ้ามี)" : v==="no" ? "ควรเป็นอย่างไร" : "อยากให้ปรับตรงไหน";
+  if(show && v!=="yes") lab.querySelector("textarea").focus();
+  updateProgress();
+}
+
+function updateProgress(){
+  const done = ALL.filter(it => state.answers[it.id] && state.answers[it.id].choice).length;
+  document.getElementById("barFill").style.width = (done/ALL.length*100)+"%";
+  document.getElementById("countText").textContent = "ตอบแล้ว "+done+" จาก "+ALL.length+" ข้อ";
+}
+
+function asText(){
+  const lines = ["ทบทวนความต้องการ TA-Connect", "ผู้ตอบ: "+(state.who||"-")+" · "+(state.role||"-"), ""];
+  let n = 0;
+  GROUPS.forEach(g => { g.items.forEach(it => { n++;
+    const a = state.answers[it.id] || {};
+    lines.push(n+". "+it.q);
+    lines.push("   → "+(a.choice ? LABEL[a.choice] : "ยังไม่ตอบ")+(a.note && a.note.trim() ? " : "+a.note.trim() : ""));
+  }); });
+  lines.push("", "ข้อเสนอแนะเพิ่มเติม: "+(state.extra.trim()||"-"));
+  return lines.join("\n");
+}
+
+function showCopy(msg){
+  document.getElementById("copyBox").hidden = false;
+  if(msg) document.getElementById("copyHint").textContent = msg;
+  document.getElementById("copyText").value = asText();
+}
+
+let db = null, user = null, myId = null;
+
+async function send(){
+  const st = document.getElementById("status"), btn = document.getElementById("sendBtn");
+  const missing = ALL.filter(it => { const a = state.answers[it.id]; return !a || !a.choice; }).length;
+  const noNote = ALL.filter(it => { const a = state.answers[it.id]; return a && (a.choice==="no"||a.choice==="edit") && !(a.note||"").trim(); });
+  if(noNote.length){ st.className = "status err"; st.textContent = "ข้อที่เลือก “ไม่ใช่” หรือ “แก้ไข” ยังไม่ได้เล่ารายละเอียด "+noNote.length+" ข้อ"; document.getElementById("note-"+noNote[0].id).focus(); return; }
+  if(!db || !myId){ st.className = "status"; st.textContent = ""; showCopy("หน้านี้ส่งคำตอบให้คุณโดยตรงไม่ได้ ให้คัดลอกข้อความด้านล่าง แล้วส่งกลับทาง LINE หรืออีเมลให้ผู้พัฒนาระบบ"); return; }
+  btn.disabled = true; btn.textContent = "กำลังส่ง…"; st.className = "status"; st.textContent = "";
+  try{
+    await db.doc("responses/"+myId).set({
+      who: state.who.slice(0,120), role: state.role.slice(0,160), extra: state.extra.slice(0,4000),
+      answers: Object.fromEntries(Object.entries(state.answers).map(([k,a]) => [k, {choice:a.choice||"", note:(a.note||"").slice(0,2000)}])),
+      unanswered: missing, updatedAt: new Date().toISOString()
+    });
+    st.className = "status ok"; st.textContent = missing ? "ส่งแล้ว (ยังเหลือ "+missing+" ข้อที่ไม่ได้ตอบ กลับมาตอบเพิ่มแล้วส่งใหม่ได้)" : "ส่งแล้ว ขอบคุณมากครับ กลับมาแก้แล้วส่งใหม่ได้ตลอด";
+  }catch(e){
+    st.className = "status err"; st.textContent = "ส่งไม่สำเร็จ";
+    showCopy("ส่งในหน้านี้ไม่สำเร็จ ให้คัดลอกข้อความด้านล่าง แล้วส่งกลับทาง LINE หรืออีเมลให้ผู้พัฒนาระบบ");
+  }finally{ btn.disabled = false; btn.textContent = "ส่งคำตอบ"; }
+}
+
+async function copyAll(){
+  const t = document.getElementById("copyText"), s = document.getElementById("copyStatus");
+  t.value = asText();
+  try{ await navigator.clipboard.writeText(t.value); s.textContent = "คัดลอกแล้ว"; }
+  catch(e){ t.focus(); t.select(); s.textContent = "เลือกข้อความไว้แล้ว กด Ctrl+C หรือคัดลอกเอง"; }
+}
+
+function bindFinal(){
+  [["extra","extra"],["who","who"],["role","role"]].forEach(([id,k]) => {
+    const n = document.getElementById(id); n.value = state[k] || "";
+    n.addEventListener("input", () => { state[k] = n.value; saveDraft(); });
+  });
+  document.getElementById("sendBtn").addEventListener("click", send);
+  document.getElementById("copyBtn").addEventListener("click", copyAll);
+}
+
+loadDraft(); render(); bindFinal();
+
+(async () => {
+  try{
+    if(!window.claude || !window.claude.use) return;
+    user = await window.claude.use("user");
+    db = await window.claude.use("db");
+    if(!user || !db) { db = null; return; }
+    const canWrite = await user.can("data.write");
+    if(canWrite === false){ db = null; return; }
+    myId = await user.id();
+    const snap = await db.doc("responses/"+myId).get();
+    const d = snap && (typeof snap.data === "function" ? snap.data() : snap.data);
+    if(d && d.answers && !Object.keys(state.answers).length){
+      state.answers = d.answers; state.extra = d.extra||""; state.who = d.who||""; state.role = d.role||"";
+      render(); bindFinalValues();
+    }
+  }catch(e){ db = null; }
+})();
+function bindFinalValues(){ document.getElementById("extra").value = state.extra; document.getElementById("who").value = state.who; document.getElementById("role").value = state.role; }
+</script>

@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>TA-Connect ตั้งค่าเทอมและช่วง</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Prompt:wght@500;600;700;800&amp;family=Noto+Sans+Thai:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+:root{
+--color-blurple:#5865f2;--color-blurple-dark:#3442d9;--color-blurple-hover:#8891f2;
+--color-refresh-blue:#161cbb;--color-navy:#1a2081;--color-black:#000000;--color-white:#ffffff;--color-off-white:#f6f6f6;
+--color-surface:rgba(255,255,255,0.1);--color-line:rgba(255,255,255,0.18);
+--color-text-primary:#ffffff;--color-text-muted:rgba(255,255,255,0.7);--color-text-on-light:#000000;
+--color-success:#52f180;--color-warning:#ffc94d;--color-danger:#ff8fa8;
+--font-heading:"Prompt","Noto Sans Thai",sans-serif;--font-body:"Noto Sans Thai","Prompt",sans-serif;
+--radius-button:28px;--radius-card:24px;--radius-nav:12px;--radius-field:16px;
+}
+body{margin:0;background:var(--color-navy)}
+a{color:var(--color-blurple-hover)}a:hover{color:var(--color-white)}
+.sky{background-color:var(--color-navy);background-image:radial-gradient(1.5px 1.5px at 8% 10%,var(--color-white) 50%,transparent 52%),radial-gradient(1px 1px at 60% 5%,var(--color-white) 50%,transparent 52%),radial-gradient(100% 35% at 50% 0%,var(--color-refresh-blue) 0%,transparent 70%)}
+.nav-link{padding:10px 16px;border-radius:var(--radius-nav);color:var(--color-white);text-decoration:none;font-weight:500;white-space:nowrap}
+.nav-link:hover{background:var(--color-surface);color:var(--color-white)}
+.card{background:var(--color-surface);border:1px solid var(--color-line);border-radius:var(--radius-card);padding:24px;display:flex;flex-direction:column;gap:16px}
+.field{box-sizing:border-box;width:100%;height:48px;border-radius:var(--radius-field);border:1px solid var(--color-line);background:var(--color-navy);color:var(--color-white);font-family:var(--font-body);font-size:15px;padding:0 14px;color-scheme:dark}
+.lbl{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:600}
+.h2{margin:0;font-family:var(--font-heading);font-weight:700;font-size:20px}
+.pill{transition:transform .2s ease}.pill:hover{transform:scale(1.02)}
+a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--color-blurple-hover);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){.pill:hover{transform:none}}
+</style>
+</helmet>
+<div class="sky" style="min-height:860px;font-family:var(--font-body);color:var(--color-text-primary);padding-bottom:48px">
+<header style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:16px 24px;border-bottom:1px solid var(--color-line)">
+<div style="display:flex;align-items:center;gap:10px">
+<svg aria-hidden="true" width="32" height="32" viewBox="0 0 32 32"><rect width="32" height="32" rx="10" fill="var(--color-blurple)"></rect><path d="M9 11h14M16 11v12M11 19l5 4 5-4" stroke="var(--color-white)" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+<span style="font-family:var(--font-heading);font-weight:800;font-size:20px">TA-CONNECT</span>
+</div>
+<nav aria-label="เมนูผู้ดูแล" style="display:flex;flex-wrap:wrap;gap:4px">
+<a href="Admin.dc.html" class="nav-link">ภาพรวม</a>
+<a href="Settings.dc.html" class="nav-link" aria-current="page" style="background:var(--color-surface)">ตั้งค่าเทอม</a>
+<a href="Import.dc.html" class="nav-link">นำเข้ารายชื่อ</a>
+<a href="#" class="nav-link">ผู้ใช้</a>
+</nav>
+<span style="font-size:15px">เจ้าหน้าที่ ตัวอย่าง</span>
+</header>
+<main style="max-width:1200px;margin:0 auto;box-sizing:border-box;padding:40px 24px 0;display:flex;flex-direction:column;gap:24px">
+<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:16px">
+<div style="display:flex;flex-direction:column;gap:6px">
+<h1 style="margin:0;font-family:var(--font-heading);font-weight:800;font-size:clamp(2rem,3vw,3rem);line-height:1.1">ตั้งค่าเทอมและช่วง</h1>
+<span style="font-size:14px;color:var(--color-text-muted)">บันทึกล่าสุด 20 พ.ย. 2026 10:15 น. โดย เจ้าหน้าที่ ตัวอย่าง</span>
+</div>
+<button type="button" class="pill" style="height:48px;padding:0 28px;border:0;border-radius:var(--radius-button);background:var(--color-white);color:var(--color-text-on-light);font-family:var(--font-heading);font-weight:600;font-size:16px;cursor:pointer">บันทึกการตั้งค่า</button>
+</div>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:20px">
+<section class="card" aria-labelledby="s1">
+<h2 id="s1" class="h2">เทอม</h2>
+<label class="lbl">ชื่อเทอม<input class="field" value="2/2569"></label>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px">
+<label class="lbl">วันเริ่มเทอม<input class="field" type="date" value="2026-11-16"></label>
+<label class="lbl">วันสิ้นสุดเทอม<input class="field" type="date" value="2027-03-12"></label>
+</div>
+<label class="lbl">เป้าชั่วโมงต่อเทอม<input class="field" type="number" value="80" min="1"></label>
+</section>
+<section class="card" aria-labelledby="s2">
+<h2 id="s2" class="h2">ช่วงลงงาน</h2>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px">
+<label class="lbl">ช่วงที่ 1 เริ่ม<input class="field" type="date" value="2026-11-16"></label>
+<label class="lbl">ช่วงที่ 1 สิ้นสุด<input class="field" type="date" value="2027-01-24"></label>
+<label class="lbl">ช่วงที่ 2 เริ่ม<input class="field" type="date" value="2027-01-23"></label>
+<label class="lbl">ช่วงที่ 2 สิ้นสุด<input class="field" type="date" value="2027-03-12"></label>
+</div>
+<p style="margin:0;font-size:13px;line-height:1.55;color:var(--color-text-muted)">วันที่ 23–24 ม.ค. อยู่ทั้งสองช่วง TA เลือกเองว่าจะนับเข้าช่วงไหน ถ้าเปลี่ยนวันที่ ระบบจะบอกก่อนบันทึกว่ามี TA กี่คนที่ต้องยืนยันและพิมพ์ใหม่</p>
+</section>
+<section class="card" aria-labelledby="s3">
+<h2 id="s3" class="h2">หมายเหตุท้าย PDF</h2>
+<label class="lbl">ข้อความ 3 ข้อตามแบบฟอร์มเดิม<textarea class="field" rows="5" style="height:auto;padding:12px 14px;line-height:1.6;resize:vertical">1. นักศึกษาต้องให้อาจารย์หรือเจ้าหน้าที่ที่มอบหมายงานเซ็นรับรองการปฏิบัติงาน…
+2. นักศึกษาสามารถ Print ตารางปฏิบัติงานที่กรอกเสร็จเรียบร้อยแล้ว…
+3. ให้นักศึกษาส่งไฟล์ตารางปฏิบัติงานที่กรอกรายละเอียดและมีลายเซ็นรับรอง…</textarea></label>
+</section>
+<section class="card" aria-labelledby="s4">
+<h2 id="s4" class="h2">ส่งยอดไปแอปตรวจสอบชั่วโมง TA</h2>
+<label class="lbl">รหัสสเปรดชีตของแอปตรวจสอบชั่วโมง<input class="field" placeholder="วางรหัสจากลิงก์ Google Sheets"></label>
+<p style="margin:0;font-size:13px;line-height:1.55;color:var(--color-text-muted)">ระบบเขียนยอดลงแท็บ import_TA ของแอปนั้น แล้วเจ้าหน้าที่รัน importHours() ต่อ ชื่อเทอมในแอปนั้นต้องเป็น 2/2569 เหมือนกัน</p>
+<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center">
+<button type="button" class="pill" style="height:44px;padding:0 22px;border:0;border-radius:var(--radius-button);background:var(--color-blurple-dark);color:var(--color-white);font-family:var(--font-heading);font-weight:600;font-size:15px;cursor:pointer">ส่งยอดตอนนี้</button>
+<span style="font-size:13px;color:var(--color-text-muted)">ยังไม่เคยส่ง</span>
+</div>
+</section>
+</div>
+<section aria-labelledby="s5" style="border:1px solid var(--color-danger);border-radius:var(--radius-card);padding:24px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:16px">
+<div style="display:flex;flex-direction:column;gap:6px;max-width:720px">
+<h2 id="s5" class="h2">เริ่มเทอมใหม่</h2>
+<p style="margin:0;font-size:14px;line-height:1.6;color:var(--color-text-muted)">คัดลอกข้อมูลเทอม 2/2569 ทั้งหมดไปไฟล์เก็บถาวร ตรวจว่าจำนวนแถวตรงกัน แล้วจึงล้างข้อมูลเพื่อเริ่มนับใหม่ ถ้าจำนวนไม่ตรง ระบบจะหยุดและไม่ล้างอะไร</p>
+</div>
+<button type="button" style="height:48px;padding:0 24px;border:1px solid var(--color-danger);border-radius:var(--radius-button);background:transparent;color:var(--color-danger);font-family:var(--font-heading);font-weight:600;font-size:15px;cursor:pointer">เริ่มเทอมใหม่…</button>
+</section>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":860}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
