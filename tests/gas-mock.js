@@ -14,7 +14,8 @@ function makeEnv(opts = {}) {
     activeUser: opts.activeUser === undefined ? 'owner@cmu.ac.th' : opts.activeUser,
     effectiveUser: 'owner@cmu.ac.th',
     lockBusy: false,
-    mailQuota: 1500
+    mailQuota: 1500,
+    webAppUrl: 'https://script.google.com/macros/s/EXAMPLE/exec'
   };
   const books = new Map();
   let ctxRef = null;
@@ -172,6 +173,7 @@ function makeEnv(opts = {}) {
       getActiveUser: () => ({ getEmail: () => state.activeUser }),
       getEffectiveUser: () => ({ getEmail: () => state.effectiveUser })
     },
+    ScriptApp: { getService: () => ({ getUrl: () => state.webAppUrl || null }) },
     HtmlService: {
       createTemplateFromFile() { return { evaluate: () => ({ setTitle() { return this; }, addMetaTag() { return this; }, setXFrameOptionsMode() { return this; } }) }; },
       createHtmlOutputFromFile: () => ({ getContent: () => '' }),

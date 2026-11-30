@@ -586,3 +586,18 @@ test('ผู้ดูแลเพิ่มและแก้สาขาได�
   assert.equal(majors.length, 4);
   assert.ok(majors.find(m => m.code === 'POL').aliases.includes('PS'));
 });
+
+test('อีเมล OTP เป็น HTML ธีมเดียวกับเว็บ มีชื่อระบบ ลิงก์เว็บ และกันโค้ดแปลกในชื่อ', () => {
+  const env = makeEnv();
+  env.ctx.setup();
+  env.ctx.setupAdmin('admin@cmu.ac.th', '<b>ผู้ดูแล</b>');
+  ok(call(env, 'auth.requestOtp', '', { email: 'admin@cmu.ac.th' }));
+  const m = env.stats.mails.at(-1);
+  const code = m.subject.match(/(\d{6})$/)[1];
+  assert.match(m.htmlBody, /#1a2081/);
+  assert.match(m.htmlBody, /TA-CONNECT/);
+  assert.ok(code.split('').every(d => m.htmlBody.includes('>' + d + '</div>')));
+  assert.ok(m.htmlBody.includes('https://script.google.com/macros/s/EXAMPLE/exec'));
+  assert.ok(!m.htmlBody.includes('<b>ผู้ดูแล'), 'name escaped');
+  assert.match(m.body, new RegExp(code));
+});

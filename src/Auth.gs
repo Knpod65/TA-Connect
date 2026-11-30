@@ -51,24 +51,75 @@ function otpKey_(email) {
 }
 
 function sendOtpMail_(user, otp, st) {
+  var url = webAppUrl_();
   var subject = 'รหัสเข้าสู่ระบบ ' + st.appTitle + ': ' + otp;
   var lines = [
+    st.appTitle + (st.facultyName ? ' · ' + st.facultyName : ''),
+    '',
     'สวัสดี ' + user.displayName,
     '',
-    'รหัสเข้าสู่ระบบ ' + st.appTitle + ' ของคุณคือ ' + otp,
+    'รหัสเข้าสู่ระบบของคุณคือ ' + otp,
     'รหัสนี้ใช้ได้ ' + st.otpTtlMin + ' นาที และใช้ได้ครั้งเดียว',
     '',
-    'ถ้าคุณไม่ได้ขอรหัสนี้ ไม่ต้องทำอะไร บัญชีของคุณยังปลอดภัย'
+    'ถ้าคุณไม่ได้ขอรหัสนี้ ไม่ต้องทำอะไร บัญชีของคุณยังปลอดภัย และอย่าส่งรหัสนี้ให้ใคร'
   ];
-  var html = '<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.6;color:#111">' +
-    '<p>สวัสดี ' + htmlEscape_(user.displayName) + '</p>' +
-    '<p>รหัสเข้าสู่ระบบ ' + htmlEscape_(st.appTitle) + ' ของคุณคือ</p>' +
-    '<p style="font-size:32px;font-weight:700;letter-spacing:6px;margin:8px 0">' + otp + '</p>' +
-    '<p>รหัสนี้ใช้ได้ ' + st.otpTtlMin + ' นาที และใช้ได้ครั้งเดียว</p>' +
-    '<p style="color:#555">ถ้าคุณไม่ได้ขอรหัสนี้ ไม่ต้องทำอะไร บัญชีของคุณยังปลอดภัย</p></div>';
-  var mail = { to: user.email, subject: subject, body: lines.join('\n'), htmlBody: html, name: st.mailSenderName };
+  if (url) lines.push('', 'เว็บ ' + st.appTitle + ': ' + url);
+  var mail = { to: user.email, subject: subject, body: lines.join('\n'),
+    htmlBody: otpMailHtml_(user.displayName, otp, st, url), name: st.mailSenderName };
   if (isEmail_(st.mailReplyTo)) mail.replyTo = st.mailReplyTo;
   MailApp.sendEmail(mail);
+}
+
+/** URL ของเว็บ (ถ้ายังไม่ได้ deploy จะว่าง) */
+function webAppUrl_() {
+  try { return ScriptApp.getService().getUrl() || ''; } catch (e) { return ''; }
+}
+
+/**
+ * อีเมล OTP ในธีมเดียวกับหน้าเว็บ (design/02-design-system.md: พื้น navy, ปุ่ม blurple, ตัวอักษร Prompt/Noto Sans Thai)
+ * โปรแกรมอีเมลไม่รองรับ CSS variable และ rgba ได้ไม่ทั่วถึง จึงใช้ตาราง + สีทึบ + inline style
+ */
+function otpMailHtml_(name, otp, st, url) {
+  var C = { navy: '#1a2081', blue: '#161cbb', card: '#2a31a6', line: '#4148b4', blurple: '#5865f2',
+    button: '#3442d9', muted: '#c9cbef', white: '#ffffff', warning: '#ffc94d' };
+  var font = "'Noto Sans Thai','Prompt',Tahoma,Arial,sans-serif";
+  var head = "'Prompt','Noto Sans Thai',Tahoma,Arial,sans-serif";
+  var e = htmlEscape_;
+  var digits = String(otp).split('').map(function (d) {
+    return '<td style="padding:0 3px"><div style="width:40px;height:52px;background:' + C.white +
+      ';border-radius:12px;color:' + C.navy + ';font:800 28px/52px ' + head + ';text-align:center">' + d + '</div></td>';
+  }).join('');
+  return '<!DOCTYPE html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
+    '<meta name="color-scheme" content="dark light"><title>' + e(st.appTitle) + '</title></head>' +
+    '<body style="margin:0;padding:0;background:' + C.navy + '">' +
+    '<div style="display:none;max-height:0;overflow:hidden;opacity:0">รหัสเข้าสู่ระบบ ' + e(st.appTitle) + ' ใช้ได้ ' + st.otpTtlMin + ' นาที</div>' +
+    '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:' + C.navy +
+      ';background-image:linear-gradient(180deg,' + C.blue + ' 0%,' + C.navy + ' 55%)"><tr><td align="center" style="padding:32px 16px">' +
+    '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:480px">' +
+      // หัว: ชื่อระบบแบบเดียวกับโลโก้บนเว็บ
+      '<tr><td style="padding:0 4px 20px">' +
+        '<span style="display:inline-block;width:12px;height:12px;border-radius:4px;background:' + C.blurple + ';vertical-align:middle"></span>' +
+        '<span style="font:800 18px ' + head + ';letter-spacing:1px;color:' + C.white + ';vertical-align:middle;margin-left:8px">' + e(String(st.appTitle).toUpperCase()) + '</span>' +
+        (st.facultyName ? '<div style="font:400 13px ' + font + ';color:' + C.muted + ';margin-top:6px">' + e(st.facultyName) + '</div>' : '') +
+      '</td></tr>' +
+      // การ์ดรหัส
+      '<tr><td style="background:' + C.card + ';border:1px solid ' + C.line + ';border-radius:24px;padding:28px 24px">' +
+        '<div style="font:400 16px ' + font + ';color:' + C.white + '">สวัสดี ' + e(name) + '</div>' +
+        '<div style="font:800 24px ' + head + ';letter-spacing:-0.3px;color:' + C.white + ';margin:8px 0 20px">รหัสเข้าสู่ระบบของคุณ</div>' +
+        '<table role="presentation" cellpadding="0" cellspacing="0" align="center"><tr>' + digits + '</tr></table>' +
+        '<div style="font:400 15px ' + font + ';color:' + C.muted + ';text-align:center;margin-top:16px">ใช้ได้ ' + st.otpTtlMin + ' นาที และใช้ได้ครั้งเดียว</div>' +
+        (url ? '<div style="text-align:center;margin-top:24px"><a href="' + e(url) + '" style="display:inline-block;background:' + C.button +
+          ';color:' + C.white + ';font:600 16px ' + font + ';text-decoration:none;padding:14px 28px;border-radius:28px">เปิด ' + e(st.appTitle) + '</a></div>' : '') +
+      '</td></tr>' +
+      // คำเตือน
+      '<tr><td style="padding:16px 4px 0">' +
+        '<div style="font:400 14px ' + font + ';color:' + C.muted + ';line-height:1.6">' +
+        '<span style="color:' + C.warning + ';font-weight:600">อย่าส่งรหัสนี้ให้ใคร</span> เจ้าหน้าที่จะไม่ขอรหัสจากคุณ ' +
+        'ถ้าคุณไม่ได้ขอรหัสนี้ ไม่ต้องทำอะไร บัญชีของคุณยังปลอดภัย</div>' +
+        '<div style="font:400 12px ' + font + ';color:' + C.muted + ';margin-top:16px">อีเมลนี้ส่งอัตโนมัติจาก ' + e(st.appTitle) +
+        (st.mailSenderName && st.mailSenderName !== st.appTitle ? ' ในนาม ' + e(st.mailSenderName) : '') + '</div>' +
+      '</td></tr>' +
+    '</table></td></tr></table></body></html>';
 }
 
 function htmlEscape_(s) {
