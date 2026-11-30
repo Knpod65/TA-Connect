@@ -23,12 +23,44 @@
 4. ลบไฟล์ `Code.gs` ที่ระบบสร้างให้
 
 **วิธี B: clasp (ถ้าใช้ command line)**
+
+ต้องรันจาก**โฟลเดอร์ของ repo** เท่านั้น เพราะ clasp อ่านโค้ดจากโฟลเดอร์ `src/` ที่อยู่ตรงนั้น คัดลอกทีละบรรทัด (ห้ามใส่ข้อความ `#` ต่อท้ายคำสั่ง zsh จะอ่านเป็นอาร์กิวเมนต์)
+
+ติดตั้งและล็อกอิน ทำครั้งเดียว
 ```bash
 npm install -g @google/clasp
-clasp login                      # เลือกบัญชี @cmu.ac.th
-clasp create --type standalone --title "TA-Connect" --rootDir src
-clasp push
+clasp login
+clasp show-authorized-user
 ```
+บรรทัดสุดท้ายต้องแสดงบัญชี @cmu.ac.th ถ้าไม่ใช่ ให้รัน `clasp logout` แล้ว `clasp login` ใหม่ และเลือกบัญชี @cmu.ac.th ในหน้าเว็บที่เปิดขึ้น
+ถ้าขึ้นว่ายังไม่ได้เปิด Apps Script API ให้เปิดที่ https://script.google.com/home/usersettings แล้วลองใหม่
+
+ดึง repo มาไว้ในเครื่อง
+```bash
+cd ~
+git clone https://github.com/Knpod65/TA-Connect.git
+cd TA-Connect
+git checkout claude/project-thread-hvta1u
+```
+(หลัง PR merge แล้วใช้ `main` แทน)
+
+สร้างโปรเจกต์ใหม่แล้วส่งโค้ดขึ้นไป
+```bash
+clasp create --type standalone --title "TA-Connect" --rootDir src
+git checkout src/appsscript.json
+clasp push -f
+```
+`clasp create` ดึง `appsscript.json` เปล่าจาก Google มาทับไฟล์ของเรา บรรทัด `git checkout` คืนไฟล์เดิมก่อน push
+
+ถ้ามีโปรเจกต์อยู่แล้ว (เช่น สร้างไว้ก่อน) ไม่ต้อง `clasp create` ให้สร้างไฟล์ `.clasp.json` ชี้ไปที่โปรเจกต์นั้นแทน โดยแทน `SCRIPT_ID` ด้วยรหัสในลิงก์ `script.google.com/d/SCRIPT_ID/edit`
+```bash
+printf '{"scriptId":"SCRIPT_ID","rootDir":"src"}\n' > .clasp.json
+clasp push -f
+```
+หลัง push เปิดหน้าแก้ไขแล้วต้องเห็นไฟล์ Auth, Cache, Config, Controller, Database, Index, Lock, Services, Setup, Utils ครบ
+
+ทุกครั้งที่แก้โค้ด ให้ `git pull` แล้ว `clasp push -f` จากโฟลเดอร์เดิม
+
 ไฟล์ `.clasp.json` มีรหัสสคริปต์ อยู่ใน `.gitignore` แล้ว ไม่ต้อง commit
 
 ## 2. รัน setup
