@@ -50,7 +50,7 @@ google.script.run
 
 ในชีต `Sessions` เก็บเฉพาะ HMAC ของ token ถ้าชีตหลุดก็เอาไปเข้าสู่ระบบไม่ได้
 
-`me` (ทุกบทบาท) → `{ displayName, email, roles, studentId, termLabel, appTitle }`
+`me` (ทุกบทบาท) → `{ displayName, email, roles, studentId, termLabel, appTitle, facultyName, targetMinutes, limits: { taskMaxWords, taskMaxChars, doneForMaxChars } }` (หน้าลงงานใช้ limits นับคำและจำกัดความยาวตามค่าที่ตั้งไว้)
 
 ## 3. คำสั่งทั้งหมด
 

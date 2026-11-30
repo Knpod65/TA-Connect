@@ -84,7 +84,7 @@ function errorEnvelope_(e, action) {
   return { ok: false, error: { code: ERR.INTERNAL, message: 'ระบบขัดข้องชั่วคราว กรุณาลองใหม่ ถ้ายังไม่ได้ แจ้งผู้ดูแลพร้อมรหัส ' + ref, ref: ref } };
 }
 
-/** หน้าเว็บ (หน้าจอจริงทำใน Phase 4) */
+/** หน้าเว็บ SPA (Index.html รวมไฟล์ใน INCLUDABLE_) */
 function doGet(e) {
   var t = HtmlService.createTemplateFromFile('Index');
   t.appTitle = CONFIG.DEFAULT_SETTINGS.APP_TITLE;
