@@ -17,6 +17,7 @@
 - [`docs/01-design-phase1.md`](docs/01-design-phase1.md) ความต้องการ workflow และ schema (Phase 1)
 - [`design/02-design-system.md`](design/02-design-system.md) ชุดสี ฟอนต์ และชิ้นส่วนหน้าจอ (Phase 2)
 - `design/canvas/project/` หน้าจอตัวอย่าง 8 หน้า
+- `design/assets/` ภาพตัวการ์ตูน 3D ที่ใช้ในหน้าจอ
 - `review/requirements-review.html` หน้าที่ใช้ให้เจ้าหน้าที่ทบทวนความต้องการ
 
 ไฟล์ต้นฉบับจากงานทุน (มีข้อมูลส่วนบุคคล) ไม่เก็บใน repo นี้
