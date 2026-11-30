@@ -1,7 +1,7 @@
-# TA-Connect · Design Phase 2 (ชุดออกแบบ) v0.2 รออนุมัติ
+# TA-Connect · Design Phase 2 (ชุดออกแบบ) v1.0 อนุมัติแล้ว 30 พ.ย. 2569
 
 ภาษาภาพต้นทาง: "Navy Blurple Playful 3D" ที่ Kinom ส่งมา (27 พ.ย. 2569) ไฟล์ต้นฉบับอยู่ในไฟล์ zip ที่ Kinom อัปโหลด เอกสารนี้บันทึกเฉพาะสิ่งที่ TA-Connect ใช้และส่วนที่ปรับ
-หน้าจอตัวอย่างบน canvas: https://claude.ai/artifact/FJm1HxUEQVwG7osctM4Mhr (สำเนาไฟล์อยู่ใน `design/canvas/`)
+หน้าจอตัวอย่างบน canvas: https://claude.ai/artifact/FJm1HxUEQVwG7osctM4Mhr (สำเนาไฟล์อยู่ใน `design/canvas/`) · หน้ารวม 8 หน้าที่ใช้ตอนอนุมัติ: https://claude.ai/artifact/VvSKKpj7uXcNXmAANNvNmC
 
 ## 1. แนวคิด
 ท้องฟ้ากลางคืนสีน้ำเงินเข้ม มีดาวระยิบ ตัวการ์ตูน 3D สนุกสนาน ปุ่มทรงแคปซูล การ์ดมุมโค้งมาก ให้ความรู้สึก "ที่ของพวกเรา" ไม่ใช่ระบบราชการ แต่ข้อมูลยังอ่านง่ายและจริงจัง
