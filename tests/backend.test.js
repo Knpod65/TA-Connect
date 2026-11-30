@@ -538,3 +538,51 @@ test('จำลอง 45 TA บันทึกสลับกัน 450 บร�
   assert.equal(audits.length, 450);
   assert.equal(env.stats.lockAcquired, env.stats.lockReleased);
 });
+
+/* ---------- ค่าที่ผู้ดูแลปรับได้โดยไม่แก้โค้ด ---------- */
+
+test('ทุกค่าใน Settings แก้ผ่านหน้าเว็บได้ มีกติกาตรวจ และมีผลทันที', () => {
+  const { env, admin } = bootstrap();
+  const st = ok(call(env, 'admin.settings', admin));
+  const defaults = Object.keys(env.ctx.CONFIG.DEFAULT_SETTINGS);
+  assert.deepEqual([...st.order].sort(), [...defaults].sort(), 'every Settings key is editable');
+  for (const k of st.order) assert.ok(st.rules[k] && st.rules[k].label, 'rule for ' + k);
+
+  const e = err(call(env, 'admin.saveSettings', admin, { OTP_TTL_MIN: 999, MAIL_REPLY_TO: 'not-mail', APP_TITLE: '' }), 'VALIDATION');
+  assert.deepEqual(Object.keys(e.details.fields).sort(), ['APP_TITLE', 'MAIL_REPLY_TO', 'OTP_TTL_MIN']);
+
+  ok(call(env, 'admin.saveSettings', admin, {
+    TASK_MAX_WORDS: 50, DONE_FOR_MAX_CHARS: 20, APP_TITLE: 'ระบบลงชั่วโมง TA', MAIL_SENDER_NAME: 'งานทุน',
+    MAIL_REPLY_TO: 'Office@cmu.ac.th', OTP_RESEND_SEC: 30, FACULTY_NAME: '=คณะทดสอบ'
+  }));
+  const ta = login(env, 'ta.one@cmu.ac.th');
+  const mail = env.stats.mails.at(-1);
+  assert.equal(mail.name, 'งานทุน');
+  assert.equal(mail.replyTo, 'office@cmu.ac.th');
+  assert.match(mail.subject, /ระบบลงชั่วโมง TA/);
+  assert.match(err(call(env, 'ta.saveLog', ta, logPayload({ task: 'คำ '.repeat(51) })), 'VALIDATION').message, /50 คำ/);
+  assert.match(err(call(env, 'ta.saveLog', ta, logPayload({ doneFor: 'ก'.repeat(21) })), 'VALIDATION').message, /20 ตัวอักษร/);
+  ok(call(env, 'ta.saveLog', ta, logPayload()));
+  ok(call(env, 'ta.confirmRound', ta, { roundNo: 2 }));
+  assert.equal(ok(call(env, 'print.data', ta, { kind: 'round', roundNo: 2 })).facultyName, '=คณะทดสอบ');
+  const cells = [...env.books.values()][0].getSheetByName('Settings').data.flat().map(String);
+  assert.ok(cells.includes("'=คณะทดสอบ"), 'formula escaped in sheet');
+  assert.equal(ok(call(env, 'admin.settings', admin)).values.FACULTY_NAME, '=คณะทดสอบ');
+});
+
+test('ผู้ดูแลเพิ่มและแก้สาขาได้ แล้วการนำเข้าใช้สาขาใหม่ทันที', () => {
+  const { env, admin } = bootstrap();
+  const ta = login(env, 'ta.one@cmu.ac.th');
+  err(call(env, 'admin.majors', ta), 'FORBIDDEN');
+  const list = ok(call(env, 'admin.majors', admin)).majors;
+  assert.equal(list.find(m => m.code === 'POL').activeStudents, 1);
+  err(call(env, 'admin.saveMajor', admin, { code: 'x', nameTh: '' }), 'VALIDATION');
+  ok(call(env, 'admin.saveMajor', admin, { code: 'pp', nameTh: 'นโยบายสาธารณะ', aliases: ['Public Policy', 'นโยบาย'] }));
+  ok(call(env, 'admin.saveMajor', admin, { code: 'POL', nameTh: 'รัฐศาสตร์', aliases: 'รัฐศาสตร์|การเมืองการปกครอง|Political Science|PS' }));
+  const rows = [ROSTER_HEADER, rosterRow(1, 'นาย', 'ทดสอบ ใหม่', '660610950', 'Public Policy', 'อาจารย์ เอ', 'sup.a@cmu.ac.th', 'ta.new@cmu.ac.th')];
+  const p = ok(call(env, 'admin.importPreview', admin, { rows }));
+  assert.equal(p.items.find(i => i.studentId === '660610950').majorName, 'นโยบายสาธารณะ');
+  const majors = ok(call(env, 'admin.majors', admin)).majors;
+  assert.equal(majors.length, 4);
+  assert.ok(majors.find(m => m.code === 'POL').aliases.includes('PS'));
+});

@@ -45,6 +45,8 @@ function routes_() {
     'admin.saveSettings': { roles: [R_.ADMIN], fn: adminUpdateSettings_ },
     'admin.users': { roles: [R_.ADMIN], fn: adminListUsers_ },
     'admin.saveUser': { roles: [R_.ADMIN], fn: adminSaveUser_ },
+    'admin.majors': { roles: [R_.ADMIN], fn: adminListMajors_ },
+    'admin.saveMajor': { roles: [R_.ADMIN], fn: adminSaveMajor_ },
     'admin.importPreview': { roles: [R_.ADMIN], fn: adminImportPreview_ },
     'admin.importCommit': { roles: [R_.ADMIN], fn: adminImportCommit_ },
     'admin.startNewTerm': { roles: [R_.ADMIN], fn: adminStartNewTerm_ }

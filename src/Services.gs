@@ -202,11 +202,11 @@ function validateLog_(payload, st) {
 
   var task = sanitizeText_(payload.task, { multiline: true });
   if (!task) problems.task = 'กรอกภาระงานที่ได้รับมอบหมาย';
-  else if (task.length > CONFIG.LIMIT.TASK_CHARS) problems.task = 'ภาระงานยาวเกิน ' + CONFIG.LIMIT.TASK_CHARS.toLocaleString() + ' ตัวอักษร';
-  else if (countWords_(task) > CONFIG.LIMIT.TASK_WORDS) problems.task = 'ภาระงานยาวเกิน 1,000 คำ';
+  else if (task.length > st.taskMaxChars) problems.task = 'ภาระงานยาวเกิน ' + numText_(st.taskMaxChars) + ' ตัวอักษร';
+  else if (countWords_(task) > st.taskMaxWords) problems.task = 'ภาระงานยาวเกิน ' + numText_(st.taskMaxWords) + ' คำ';
 
   var doneFor = sanitizeText_(payload.doneFor);
-  if (doneFor.length > CONFIG.LIMIT.DONE_FOR_CHARS) problems.doneFor = 'ช่อง "ทำให้ใคร" ยาวได้ไม่เกิน 120 ตัวอักษร';
+  if (doneFor.length > st.doneForMaxChars) problems.doneFor = 'ช่อง "ทำให้ใคร" ยาวได้ไม่เกิน ' + numText_(st.doneForMaxChars) + ' ตัวอักษร';
 
   var h = String(payload.hours === undefined ? '' : payload.hours).trim();
   var m = String(payload.mins === undefined ? '' : payload.mins).trim();
@@ -635,42 +635,79 @@ function adminGetSettings_(ctx) {
   var updated = table_(CONFIG.SHEET.SETTINGS).records().reduce(function (a, r) {
     return latestIso_(a, asIsoDateTime_(r.Updated_At));
   }, '');
-  return { values: out, updatedAtText: formatThaiDateTime_(updated) };
+  var rules = {};
+  CONFIG.EDITABLE_SETTINGS.forEach(function (k) { rules[k] = SETTING_RULES_[k]; });
+  return { values: out, rules: rules, order: CONFIG.EDITABLE_SETTINGS.slice(), updatedAtText: formatThaiDateTime_(updated) };
 }
+
+/**
+ * กติกาของแต่ละค่าในหน้าตั้งค่า (หน้าเว็บใช้ label/min/max/type สร้างฟอร์มได้เลย)
+ * type: date | int | text | multiline | email | termLabel | sheetId
+ */
+var SETTING_RULES_ = {
+  TERM_LABEL: { type: 'termLabel', label: 'ภาคการศึกษา (ภาค/ปี พ.ศ.)' },
+  TERM_START: { type: 'date', label: 'วันเริ่มภาคการศึกษา' },
+  TERM_END: { type: 'date', label: 'วันสิ้นสุดภาคการศึกษา' },
+  R1_START: { type: 'date', label: 'วันเริ่มช่วงที่ 1' },
+  R1_END: { type: 'date', label: 'วันสิ้นสุดช่วงที่ 1' },
+  R2_START: { type: 'date', label: 'วันเริ่มช่วงที่ 2' },
+  R2_END: { type: 'date', label: 'วันสิ้นสุดช่วงที่ 2' },
+  TARGET_MINUTES: { type: 'int', min: 60, max: 20000, label: 'เป้าเวลาทั้งเทอม (นาที)' },
+  PDF_NOTES: { type: 'multiline', max: 3000, label: 'หมายเหตุท้าย PDF (บรรทัดละข้อ)' },
+  TASK_MAX_WORDS: { type: 'int', min: 50, max: 5000, label: 'ภาระงานยาวได้ไม่เกิน (คำ)' },
+  TASK_MAX_CHARS: { type: 'int', min: 200, max: 40000, label: 'ภาระงานยาวได้ไม่เกิน (ตัวอักษร)' },
+  DONE_FOR_MAX_CHARS: { type: 'int', min: 20, max: 500, label: 'ช่อง "ทำให้ใคร" ยาวได้ไม่เกิน (ตัวอักษร)' },
+  APP_TITLE: { type: 'text', min: 1, max: 60, label: 'ชื่อระบบ' },
+  FACULTY_NAME: { type: 'text', min: 1, max: 200, label: 'ชื่อคณะ/หน่วยงาน (แสดงบน PDF)' },
+  MAIL_SENDER_NAME: { type: 'text', min: 1, max: 60, label: 'ชื่อผู้ส่งอีเมล' },
+  MAIL_REPLY_TO: { type: 'email', label: 'อีเมลสำหรับตอบกลับ (เว้นว่างได้)' },
+  OTP_TTL_MIN: { type: 'int', min: 3, max: 30, label: 'รหัส OTP ใช้ได้นาน (นาที)' },
+  OTP_MAX_TRIES: { type: 'int', min: 3, max: 10, label: 'ใส่รหัสผิดได้ (ครั้ง)' },
+  OTP_RESEND_SEC: { type: 'int', min: 30, max: 600, label: 'ขอรหัสใหม่ได้หลัง (วินาที)' },
+  SESSION_DAYS: { type: 'int', min: 1, max: 30, label: 'ล็อกอินค้างไว้ได้ (วัน)' },
+  PILOT_SHEET_ID: { type: 'sheetId', label: 'ลิงก์สเปรดชีตแอปตรวจสอบชั่วโมง' },
+  PILOT_TAB: { type: 'text', min: 1, max: 100, label: 'ชื่อแท็บที่ส่งยอดไป' }
+};
 
 function validateSettings_(payload) {
   payload = payload || {};
   var v = {};
   var problems = {};
-  ['TERM_START', 'TERM_END', 'R1_START', 'R1_END', 'R2_START', 'R2_END'].forEach(function (k) {
-    if (k in payload) {
-      var d = String(payload[k]).trim();
-      if (!isIsoDate_(d)) problems[k] = 'วันที่ไม่ถูกต้อง';
-      else v[k] = d;
+  CONFIG.EDITABLE_SETTINGS.forEach(function (k) {
+    if (!(k in payload)) return;
+    var rule = SETTING_RULES_[k];
+    var raw = payload[k] === null || payload[k] === undefined ? '' : String(payload[k]).trim();
+    var bad = function (msg) { problems[k] = rule.label + ': ' + msg; };
+    switch (rule.type) {
+      case 'date':
+        if (!isIsoDate_(raw)) bad('วันที่ไม่ถูกต้อง'); else v[k] = raw;
+        break;
+      case 'termLabel':
+        if (!/^[1-3]\/25\d\d$/.test(raw)) bad('ต้องเป็นรูปแบบ ภาค/ปี พ.ศ. เช่น 2/2569'); else v[k] = raw;
+        break;
+      case 'int':
+        var n = Number(raw);
+        if (raw === '' || !Number.isInteger(n) || n < rule.min || n > rule.max) bad('ต้องเป็นจำนวนเต็ม ' + numText_(rule.min) + ' ถึง ' + numText_(rule.max));
+        else v[k] = String(n);
+        break;
+      case 'text':
+      case 'multiline':
+        var t = sanitizeText_(raw, { multiline: rule.type === 'multiline' });
+        if (t.length < (rule.min || 0)) bad('กรอกข้อความ');
+        else if (t.length > rule.max) bad('ยาวเกิน ' + numText_(rule.max) + ' ตัวอักษร');
+        else v[k] = t;
+        break;
+      case 'email':
+        var e = normalizeEmail_(raw);
+        if (e && !isEmail_(e)) bad('รูปแบบอีเมลไม่ถูกต้อง'); else v[k] = e;
+        break;
+      case 'sheetId':
+        var mm = raw.match(/\/d\/([A-Za-z0-9_-]{20,})/);
+        var id = mm ? mm[1] : raw;
+        if (id && !/^[A-Za-z0-9_-]{20,}$/.test(id)) bad('รหัสหรือลิงก์สเปรดชีตไม่ถูกต้อง'); else v[k] = id;
+        break;
     }
   });
-  if ('TERM_LABEL' in payload) {
-    var label = String(payload.TERM_LABEL).trim();
-    if (!/^[1-3]\/25\d\d$/.test(label)) problems.TERM_LABEL = 'ชื่อเทอมต้องเป็นรูปแบบ ภาค/ปี พ.ศ. เช่น 2/2569';
-    else v.TERM_LABEL = label;
-  }
-  if ('TARGET_MINUTES' in payload) {
-    var t = Number(payload.TARGET_MINUTES);
-    if (!Number.isInteger(t) || t < 60 || t > 20000) problems.TARGET_MINUTES = 'เป้าชั่วโมงไม่ถูกต้อง';
-    else v.TARGET_MINUTES = String(t);
-  }
-  if ('PDF_NOTES' in payload) {
-    var notes = sanitizeText_(payload.PDF_NOTES, { multiline: true });
-    if (notes.length > 3000) problems.PDF_NOTES = 'หมายเหตุยาวเกิน 3,000 ตัวอักษร';
-    else v.PDF_NOTES = notes;
-  }
-  if ('PILOT_SHEET_ID' in payload) {
-    var raw = String(payload.PILOT_SHEET_ID || '').trim();
-    var m = raw.match(/\/d\/([A-Za-z0-9_-]{20,})/);
-    var id = m ? m[1] : raw;
-    if (id && !/^[A-Za-z0-9_-]{20,}$/.test(id)) problems.PILOT_SHEET_ID = 'รหัสหรือลิงก์สเปรดชีตไม่ถูกต้อง';
-    else v.PILOT_SHEET_ID = id;
-  }
   var keys = Object.keys(problems);
   if (keys.length) fail_(ERR.VALIDATION, problems[keys[0]], { fields: problems });
   return v;
@@ -888,14 +925,22 @@ function normalizeTitle_(t) {
 }
 
 function matchMajor_(text, majors) {
-  var x = String(text || '').trim().toLowerCase();
+  // ตรงทั้งคำก่อน ถ้าไม่มีจึงหาชื่อที่อยู่ในข้อความ โดยเลือกชื่อที่ยาวที่สุด
+  // ชื่อสั้น (ไม่เกิน 3 ตัว เช่น POL, PA, IR) ต้องตรงทั้งคำเท่านั้น ไม่งั้น "Public Policy" จะไปตรงกับ POL
+  var x = String(text || '').trim().toLowerCase().replace(/\s+/g, ' ');
   if (!x) return null;
+  var best = null, bestLen = 0;
   for (var i = 0; i < majors.length; i++) {
     var m = majors[i];
-    var names = [m.code, m.nameTh, m.nameEn].concat(m.aliases).map(function (s) { return String(s).toLowerCase(); }).filter(String);
-    if (names.some(function (n) { return x === n || x.indexOf(n) >= 0; })) return m;
+    var names = [m.code, m.nameTh, m.nameEn].concat(m.aliases)
+      .map(function (s) { return String(s || '').trim().toLowerCase().replace(/\s+/g, ' '); }).filter(String);
+    for (var j = 0; j < names.length; j++) {
+      var n = names[j];
+      if (x === n) return m;
+      if (n.length > 3 && x.indexOf(n) >= 0 && n.length > bestLen) { best = m; bestLen = n.length; }
+    }
   }
-  return null;
+  return best;
 }
 
 /** แยก "ชื่อ นามสกุล" (ตัดคำนำหน้าที่ติดมาด้วย) */
@@ -1178,5 +1223,56 @@ function adminStartNewTerm_(ctx, payload) {
     cacheClearReference_();
     return { archivedAs: prefix, rows: copied,
       message: 'เก็บข้อมูลเทอม ' + st.termLabel + ' ไว้ใน Archive แล้ว และล้างข้อมูลเพื่อเริ่มเทอม' + (newLabel ? ' ' + newLabel : 'ใหม่') + ' ขั้นต่อไปคือตั้งวันที่ของช่วงและนำเข้ารายชื่อ' };
+  });
+}
+
+/* =========================================================
+ * ADMIN: สาขาวิชา (ใช้จับคู่ตอนนำเข้า Excel และแสดงบน PDF)
+ * ========================================================= */
+
+function adminListMajors_(ctx) {
+  var counts = {};
+  getStudents_().forEach(function (s) { if (s.isActive) counts[s.majorCode] = (counts[s.majorCode] || 0) + 1; });
+  return {
+    majors: getMajors_().map(function (m) {
+      return { code: m.code, nameTh: m.nameTh, nameEn: m.nameEn, aliases: m.aliases, activeStudents: counts[m.code] || 0 };
+    })
+  };
+}
+
+/**
+ * payload: { code, nameTh, nameEn?, aliases?: string[] | 'a|b|c' }
+ * รหัสใหม่ = เพิ่ม รหัสเดิม = แก้ (รหัสเปลี่ยนไม่ได้ เพราะ Students อ้างถึง) ไม่มีการลบ ป้องกันข้อมูลเทอมเดิมอ้างหาไม่เจอ
+ */
+function adminSaveMajor_(ctx, payload) {
+  payload = payload || {};
+  var problems = {};
+  var code = String(payload.code || '').trim().toUpperCase();
+  if (!/^[A-Z][A-Z0-9]{1,9}$/.test(code)) problems.code = 'รหัสสาขาเป็นอักษรอังกฤษหรือตัวเลข 2–10 ตัว เช่น POL';
+  var nameTh = sanitizeText_(payload.nameTh);
+  if (!nameTh || nameTh.length > CONFIG.LIMIT.NAME_CHARS) problems.nameTh = 'กรอกชื่อสาขาภาษาไทย (ไม่เกิน 120 ตัวอักษร)';
+  var nameEn = sanitizeText_(payload.nameEn).slice(0, CONFIG.LIMIT.NAME_CHARS);
+  var aliases = (Array.isArray(payload.aliases) ? payload.aliases : String(payload.aliases || '').split(/[|\n]/))
+    .map(function (a) { return sanitizeText_(String(a).replace(/\|/g, ' ')); })
+    .filter(String);
+  if (aliases.join('|').length > 1000) problems.aliases = 'คำที่ใช้จับคู่ยาวรวมเกิน 1,000 ตัวอักษร';
+  var keys = Object.keys(problems);
+  if (keys.length) fail_(ERR.VALIDATION, problems[keys[0]], { fields: problems });
+
+  return withLock_(function () {
+    var t = table_(CONFIG.SHEET.MAJORS);
+    var cur = t.records().filter(function (r) { return String(r.Major_Code).trim().toUpperCase() === code; })[0];
+    var row = { Name_TH: nameTh, Name_EN: nameEn, Aliases: aliases.join('|') };
+    if (cur) {
+      row._row = cur._row;
+      t.update([withUpdateAudit_(row, ctx.userId)]);
+    } else {
+      row.Major_Code = code;
+      t.append([withCreateAudit_(row, ctx.userId)]);
+    }
+    auditAppend_([{ by: ctx.userId, action: CONFIG.AUDIT.MAJOR_UPDATE, entity: 'Majors', entityId: code,
+      detail: { created: !cur, nameTh: nameTh } }]);
+    cacheRemove_(CONFIG.CACHE.KEY.MAJORS);
+    return { code: code, created: !cur, message: (cur ? 'แก้' : 'เพิ่ม') + 'สาขา ' + code + ' แล้ว' };
   });
 }

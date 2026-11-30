@@ -159,7 +159,7 @@ function loadSettingsMap_() {
 function getSettings_() {
   var m = loadSettingsMap_();
   var d = CONFIG.DEFAULT_SETTINGS;
-  var get = function (k) { return k in m && m[k] !== '' ? m[k] : (d[k] || ''); };
+  var get = function (k) { return unescapeFormula_(k in m && m[k] !== '' ? m[k] : (d[k] || '')); };
   return {
     appTitle: get('APP_TITLE'),
     facultyName: get('FACULTY_NAME'),
@@ -173,13 +173,16 @@ function getSettings_() {
     targetMinutes: toInt_(get('TARGET_MINUTES'), 4800),
     pdfNotes: String(get('PDF_NOTES')).split('\n').filter(function (s) { return s.trim(); }),
     mailSenderName: get('MAIL_SENDER_NAME'),
-    mailReplyTo: m.MAIL_REPLY_TO || '',
+    mailReplyTo: unescapeFormula_(m.MAIL_REPLY_TO || ''),
     otpTtlMin: toInt_(get('OTP_TTL_MIN'), 10),
     otpMaxTries: toInt_(get('OTP_MAX_TRIES'), 5),
     otpResendSec: toInt_(get('OTP_RESEND_SEC'), 60),
     sessionDays: toInt_(get('SESSION_DAYS'), 7),
     pilotSheetId: m.PILOT_SHEET_ID || '',
     pilotTab: get('PILOT_TAB'),
+    taskMaxWords: toInt_(get('TASK_MAX_WORDS'), 1000),
+    taskMaxChars: toInt_(get('TASK_MAX_CHARS'), 8000),
+    doneForMaxChars: toInt_(get('DONE_FOR_MAX_CHARS'), 120),
     raw: m
   };
 }
@@ -217,9 +220,9 @@ function getMajors_() {
     return table_(CONFIG.SHEET.MAJORS).records().map(function (r) {
       return {
         code: String(r.Major_Code).trim(),
-        nameTh: String(r.Name_TH || ''),
-        nameEn: String(r.Name_EN || ''),
-        aliases: String(r.Aliases || '').split('|').map(function (s) { return s.trim(); }).filter(String)
+        nameTh: unescapeFormula_(r.Name_TH),
+        nameEn: unescapeFormula_(r.Name_EN),
+        aliases: String(r.Aliases || '').split('|').map(function (s) { return unescapeFormula_(s.trim()); }).filter(String)
       };
     });
   });

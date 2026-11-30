@@ -55,6 +55,11 @@ function sanitizeText_(value, opts) {
   return escapeFormula_(s);
 }
 
+/** 1000 -> "1,000" (ไม่พึ่ง locale ของเซิร์ฟเวอร์) */
+function numText_(n) {
+  return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+}
+
 function escapeFormula_(s) {
   return /^[=+\-@]/.test(s) ? "'" + s : s;
 }

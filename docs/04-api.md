@@ -72,7 +72,7 @@ google.script.run
 - `roundNo` 1 หรือ 2 และ `workDate` (`YYYY-MM-DD`) ต้องอยู่ในช่วงนั้น อยู่ในเทอม และไม่เป็นวันในอนาคต
 - วันที่ในช่วงที่ซ้อนกันลงได้ทั้งสองช่วง TA เป็นคนเลือก
 - `hours` 0–24 `mins` 0–59 จำนวนเต็ม รวม 1–1,440 นาที
-- `task` ไม่ว่าง ไม่เกิน 1,000 คำ และ 8,000 ตัวอักษร `doneFor` ไม่เกิน 120 ตัวอักษร
+- `task` ไม่ว่าง ไม่เกิน 1,000 คำ และ 8,000 ตัวอักษร `doneFor` ไม่เกิน 120 ตัวอักษร (ค่าเริ่มต้น ผู้ดูแลปรับได้ในหน้าตั้งค่า)
 - ช่วงที่ยืนยันแล้วเพิ่ม แก้ ลบ หรือย้ายงานเข้าออกไม่ได้ (`CONFLICT`) ต้องยกเลิกการยืนยันก่อน
 - แก้หรือลบได้เฉพาะงานของตัวเอง งานของคนอื่นตอบ `NOT_FOUND`
 
@@ -103,17 +103,31 @@ google.script.run
 | `admin.summary` | `{ q?, filter?: 'all' \| 'below' \| 'unconfirmed' }` | `{ termLabel, rangeText, asOfText, count, rows: [{ no, name, studentId, supervisorName, r1, r2, total }] }` |
 | `admin.export` | – | `{ filename, asOfText, table, csv }` หัวตารางตรงกับแท็บ `import_TA` ชั่วโมงเป็นทศนิยม 2 ตำแหน่ง CSV มี BOM ให้ Excel อ่านภาษาไทยได้ |
 | `admin.pushPilot` | – | `{ rows, message }` เขียนตารางเดียวกันลงแท็บ `import_TA` ของสเปรดชีตตัวนำร่อง |
-| `admin.settings` | – | `{ values, updatedAtText }` |
+| `admin.settings` | – | `{ values, rules, order, updatedAtText }` `rules` มีชื่อช่อง ชนิด และค่าต่ำสุดสูงสุด ใช้สร้างฟอร์มได้เลย |
 | `admin.previewSettings` | ค่าที่จะเปลี่ยน | `{ logsOutside, studentsAffected, roundsToReopen, message }` ยังไม่บันทึก |
 | `admin.saveSettings` | ค่าที่จะเปลี่ยน | `{ changed[], reopened, message }` |
 | `admin.users` | – | `{ users: [{ userId, email, displayName, roles, unit, isActive, studentId }] }` |
 | `admin.saveUser` | `{ userId?, email, displayName, roles, unit?, isActive? }` | `{ userId, message }` |
+| `admin.majors` | – | `{ majors: [{ code, nameTh, nameEn, aliases[], activeStudents }] }` |
+| `admin.saveMajor` | `{ code, nameTh, nameEn?, aliases? }` | `{ code, created, message }` รหัสใหม่ = เพิ่ม รหัสเดิม = แก้ ไม่มีลบ |
 | `admin.importPreview` | `{ rows? }` | `{ counts, planHash, items[] }` ไม่ส่ง `rows` = อ่านจากชีต `Import_Roster` |
 | `admin.importCommit` | `{ rows?, planHash }` | `{ added, updated, deactivated, skipped[], message }` |
 | `admin.startNewTerm` | `{ confirmText, newTermLabel? }` | `{ archivedAs, rows, message }` |
 
 รายละเอียดสำคัญ
-- **ตั้งค่า** แก้ได้เฉพาะ `TERM_LABEL` `TERM_START` `TERM_END` `R1_START` `R1_END` `R2_START` `R2_END` `TARGET_MINUTES` `PDF_NOTES` `PILOT_SHEET_ID` (ใส่ URL เต็มก็ได้) ถ้าเปลี่ยนช่วงแล้วมีงานของช่วงที่ยืนยันแล้วหลุดออกนอกช่วง ระบบเปิดช่วงนั้นให้ TA ยืนยันและพิมพ์ใหม่ ควรเรียก `previewSettings` ให้ผู้ดูแลเห็นผลก่อน
+- **ตั้งค่า** ทุกค่าในชีต Settings แก้ผ่านหน้าเว็บได้ ไม่ต้องแก้โค้ด (ตามที่ Kinom กำหนด 30 พ.ย. 2569)
+
+  | กลุ่ม | Key |
+  |---|---|
+  | เทอมและช่วง | `TERM_LABEL` `TERM_START` `TERM_END` `R1_START` `R1_END` `R2_START` `R2_END` |
+  | เป้าและเอกสาร | `TARGET_MINUTES` (นาที) `PDF_NOTES` `FACULTY_NAME` `APP_TITLE` |
+  | เพดานการกรอก | `TASK_MAX_WORDS` (1,000) `TASK_MAX_CHARS` (8,000) `DONE_FOR_MAX_CHARS` (120) |
+  | อีเมลและล็อกอิน | `MAIL_SENDER_NAME` `MAIL_REPLY_TO` `OTP_TTL_MIN` `OTP_MAX_TRIES` `OTP_RESEND_SEC` `SESSION_DAYS` |
+  | แอปตรวจสอบชั่วโมง | `PILOT_SHEET_ID` (ใส่ URL เต็มก็ได้) `PILOT_TAB` |
+
+  ที่ยังอยู่ในโค้ดโดยตั้งใจ: จำนวนช่วงต่อเทอม (2), งานหนึ่งบรรทัดไม่เกิน 24 ชั่วโมง, หัวตาราง `import_TA` (ต้องตรงกับโค้ดแอปตัวนำร่อง), ค่าทางเทคนิคของ lock และ cache
+
+  ถ้าเปลี่ยนช่วงแล้วมีงานของช่วงที่ยืนยันแล้วหลุดออกนอกช่วง ระบบเปิดช่วงนั้นให้ TA ยืนยันและพิมพ์ใหม่ ควรเรียก `previewSettings` ให้ผู้ดูแลเห็นผลก่อน
 - **นำเข้ารายชื่อ** ต้องตรวจก่อนเสมอ `planHash` จากผลตรวจเป็นค่าบังคับ ถ้าข้อมูลในระบบเปลี่ยนระหว่างตรวจกับยืนยันจะได้ `CONFLICT`
   - หาแถวหัวตารางเอง คอลัมน์อีเมลผู้มอบหมายงานที่ไม่มีหัวหาจากคอลัมน์ที่เป็นอีเมลเกือบทั้งหมด
   - `items[].action`: `new` `update` `same` `deactivate` (ไม่มีชื่อในไฟล์ใหม่ งานเดิมยังอยู่) `fix` (ข้ามไว้ เช่น รหัสไม่ครบ 9 หลัก)

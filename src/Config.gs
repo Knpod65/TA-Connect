@@ -65,15 +65,13 @@ var CONFIG = Object.freeze({
     ROUND_CONFIRM: 'ROUND_CONFIRM', ROUND_CANCEL: 'ROUND_CANCEL', ROUND_REOPEN: 'ROUND_REOPEN',
     UPLOAD_MARK: 'UPLOAD_MARK', SETTINGS_UPDATE: 'SETTINGS_UPDATE', IMPORT: 'IMPORT',
     TERM_ROLLOVER: 'TERM_ROLLOVER', LOGIN: 'LOGIN', LOGOUT: 'LOGOUT',
-    USER_UPDATE: 'USER_UPDATE', PILOT_PUSH: 'PILOT_PUSH'
+    USER_UPDATE: 'USER_UPDATE', PILOT_PUSH: 'PILOT_PUSH', MAJOR_UPDATE: 'MAJOR_UPDATE'
   }),
 
   ID_PREFIX: Object.freeze({ USER: 'USR-', LOG: 'LOG-', AUDIT: 'AUD-' }),
 
+  /** เพดานทางเทคนิคที่ไม่ใช่นโยบาย (นโยบาย เช่น จำนวนคำของภาระงาน อยู่ใน Settings) */
   LIMIT: Object.freeze({
-    TASK_WORDS: 1000,
-    TASK_CHARS: 8000,
-    DONE_FOR_CHARS: 120,
     NAME_CHARS: 120,
     MINUTES_MIN: 1,
     MINUTES_MAX: 1440,
@@ -120,13 +118,23 @@ var CONFIG = Object.freeze({
     OTP_RESEND_SEC: '60',
     SESSION_DAYS: '7',
     PILOT_SHEET_ID: '',
-    PILOT_TAB: 'import_TA'
+    PILOT_TAB: 'import_TA',
+    TASK_MAX_WORDS: '1000',
+    TASK_MAX_CHARS: '8000',
+    DONE_FOR_MAX_CHARS: '120'
   }),
 
-  /** Key ที่ผู้ดูแลแก้ผ่านหน้าเว็บได้ (ที่เหลือแก้ในชีตเท่านั้น) */
+  /**
+   * Key ที่ผู้ดูแลแก้ผ่านหน้าเว็บได้ = ทุก Key ใน Settings (Kinom 30 พ.ย. 2569: ค่าที่อาจเปลี่ยนต้องแก้ได้โดยไม่แก้โค้ด)
+   * กติกาตรวจของแต่ละ Key อยู่ที่ SETTING_RULES_ ใน Services.gs
+   */
   EDITABLE_SETTINGS: Object.freeze([
     'TERM_LABEL', 'TERM_START', 'TERM_END', 'R1_START', 'R1_END', 'R2_START', 'R2_END',
-    'TARGET_MINUTES', 'PDF_NOTES', 'PILOT_SHEET_ID'
+    'TARGET_MINUTES', 'PDF_NOTES',
+    'TASK_MAX_WORDS', 'TASK_MAX_CHARS', 'DONE_FOR_MAX_CHARS',
+    'APP_TITLE', 'FACULTY_NAME', 'MAIL_SENDER_NAME', 'MAIL_REPLY_TO',
+    'OTP_TTL_MIN', 'OTP_MAX_TRIES', 'OTP_RESEND_SEC', 'SESSION_DAYS',
+    'PILOT_SHEET_ID', 'PILOT_TAB'
   ]),
 
   DEFAULT_MAJORS: Object.freeze([
