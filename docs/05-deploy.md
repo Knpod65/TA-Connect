@@ -15,7 +15,7 @@
 เลือกวิธีใดวิธีหนึ่ง
 
 **วิธี A: คัดลอกเอง (ไม่ต้องติดตั้งอะไร)**
-1. เข้า https://script.google.com ด้วยบัญชี @cmu.ac.th แล้วกด New project ตั้งชื่อ `TA-Connect`
+1. เข้า https://script.google.com ด้วยบัญชีที่จะ deploy แล้วกด New project ตั้งชื่อ `TA-Connect`
 2. Project Settings (รูปเฟือง) แล้วติ๊ก "Show appsscript.json manifest file in editor"
 3. สร้างไฟล์ตามชื่อใน `src/` ให้ครบ ชื่อต้องตรงกัน ไม่ต้องใส่นามสกุล
    - Script: `Config`, `Utils`, `Lock`, `Cache`, `Database`, `Setup`, `Auth`, `Services`, `Controller`
@@ -80,9 +80,9 @@ clasp push -f
 
 1. Deploy → New deployment → รูปเฟือง → Web app
 2. Description: `v1` (หรือวันที่)
-3. Execute as: **Me** (บัญชี @cmu.ac.th)
+3. Execute as: **Me** (บัญชีที่ deploy)
 4. Who has access: **Anyone**
-   ถ้าเลือก Anyone ไม่ได้ แปลว่ามหาวิทยาลัยปิดไว้ ให้เลือก **Anyone within Chiang Mai University** แทน ใช้ได้เหมือนกันเพราะทุกคนมีบัญชี @cmu.ac.th แต่ผู้ใช้ต้องล็อกอิน Google ด้วยบัญชี CMU ก่อนเปิดหน้าเว็บ และต้องแก้ `"access"` ใน `appsscript.json` เป็น `"DOMAIN"` ให้ตรงกัน
+   บัญชี Gmail เลือก Anyone ได้เสมอ (ถ้าวันหลังย้ายไป deploy จากบัญชี @cmu.ac.th แล้วมหาวิทยาลัยปิด Anyone ไว้ ให้เลือก Anyone within Chiang Mai University และแก้ `"access"` ใน `appsscript.json` เป็น `"DOMAIN"`)
 5. กด Deploy แล้วคัดลอก Web app URL ที่ลงท้ายด้วย `/exec`
 
 ทุกครั้งที่แก้โค้ด ต้องไปที่ Manage deployments → แก้ deployment เดิม → Version: New version แล้ว Deploy URL จะไม่เปลี่ยน (ถ้ากด New deployment จะได้ URL ใหม่)
@@ -100,7 +100,7 @@ clasp push -f
 
 ## 5. เชื่อมกับแอปตรวจสอบชั่วโมง (ตัวนำร่อง)
 
-1. เปิดสเปรดชีตของแอปตรวจสอบชั่วโมง กด Share แล้วให้สิทธิ์ **Editor** กับบัญชี @cmu.ac.th ที่ deploy TA-Connect
+1. เปิดสเปรดชีตของแอปตรวจสอบชั่วโมง กด Share แล้วให้สิทธิ์ **Editor** กับบัญชีที่ deploy TA-Connect (ถ้าเป็นบัญชีเดียวกับเจ้าของแอปตัวนำร่องอยู่แล้ว ข้ามข้อนี้ได้)
 2. คัดลอก URL ของสเปรดชีตนั้นไปใส่ในค่า `PILOT_SHEET_ID` (หน้าตั้งค่า หรือแท็บ Settings) ใส่ URL เต็มได้
 3. ปุ่ม "ส่งยอดไปแอปตรวจสอบชั่วโมง" จะเขียนตารางลงแท็บ `import_TA` (ล้างของเดิมก่อน) จากนั้นไปรัน `importHours()` ในแอปตัวนำร่องตามเดิม
 4. ถ้าให้สิทธิ์ไม่ได้ ใช้ปุ่มส่งออก CSV แล้ววางเองแทน หัวตารางเหมือนกัน
