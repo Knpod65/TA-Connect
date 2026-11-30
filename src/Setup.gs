@@ -45,6 +45,8 @@ function setup() {
 function setupAdmin(email, displayName) {
   assertEditorRun_();
   if (typeof email !== 'string' || !email) email = Session.getActiveUser().getEmail();
+  // ยังไม่เคยรัน setup() ก็สร้างฐานข้อมูลให้ก่อน (ลำดับการกด Run จึงไม่สำคัญ)
+  if (!PropertiesService.getScriptProperties().getProperty(CONFIG.PROP.DB_ID)) setup();
   email = normalizeEmail_(email);
   if (!isEmail_(email)) throw new Error('อีเมลไม่ถูกต้อง: ' + email);
   return withLock_(function () {

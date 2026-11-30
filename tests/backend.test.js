@@ -601,3 +601,19 @@ test('อีเมล OTP เป็น HTML ธีมเดียวกับเ
   assert.ok(!m.htmlBody.includes('<b>ผู้ดูแล'), 'name escaped');
   assert.match(m.body, new RegExp(code));
 });
+
+test('doGet เปิดหน้าเว็บได้ทั้งก่อนและหลัง setup', () => {
+  const env = makeEnv();
+  assert.equal(env.ctx.doGet({}).title, 'TA-Connect');
+  env.ctx.setup();
+  assert.equal(env.ctx.doGet({}).title, 'TA-Connect');
+});
+
+test('กด Run setupAdmin ก่อน setup ได้ ระบบสร้างฐานข้อมูลให้เอง', () => {
+  const env = makeEnv();
+  env.ctx.setupAdmin();
+  const admin = login(env, 'owner@cmu.ac.th');
+  assert.deepEqual(ok(call(env, 'me', admin)).roles, ['ADMIN']);
+  env.ctx.setup();
+  assert.equal([...env.books.values()].length, 1, 'no second database');
+});

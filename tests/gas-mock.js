@@ -175,9 +175,18 @@ function makeEnv(opts = {}) {
     },
     ScriptApp: { getService: () => ({ getUrl: () => state.webAppUrl || null }) },
     HtmlService: {
-      createTemplateFromFile() { return { evaluate: () => ({ setTitle() { return this; }, addMetaTag() { return this; }, setXFrameOptionsMode() { return this; } }) }; },
+      createTemplateFromFile() {
+        const nn = (v, name) => { if (v === undefined || v === null) throw new Error('Argument cannot be null: ' + name); };
+        const out = {
+          setTitle(t) { nn(t, 'title'); out.title = t; return out; },
+          addMetaTag(n, c) { nn(n, 'name'); nn(c, 'content'); return out; },
+          setXFrameOptionsMode(m) { nn(m, 'mode'); return out; }
+        };
+        return { evaluate: () => out };
+      },
       createHtmlOutputFromFile: () => ({ getContent: () => '' }),
-      XFrameOptionsMode: { DENY: 'DENY' }
+      // Apps Script จริงมีแค่ 2 ค่านี้
+      XFrameOptionsMode: { ALLOWALL: 'ALLOWALL', DEFAULT: 'DEFAULT' }
     }
   };
   ctx.globalThis = ctx;

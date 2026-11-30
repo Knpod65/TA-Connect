@@ -91,8 +91,8 @@ function doGet(e) {
   try { t.appTitle = getSettings_().appTitle; } catch (err) { /* ยังไม่ได้ setup ก็แสดงหน้าได้ */ }
   return t.evaluate()
     .setTitle(t.appTitle)
-    .addMetaTag('viewport', 'width=device-width, initial-scale=1, viewport-fit=cover')
-    .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.DENY);
+    .addMetaTag('viewport', 'width=device-width, initial-scale=1, viewport-fit=cover');
+  // ไม่ต้องตั้ง XFrameOptionsMode: ค่า DEFAULT ของ Apps Script กันเว็บอื่นฝังหน้านี้อยู่แล้ว (มีแค่ DEFAULT กับ ALLOWALL)
 }
 
 var INCLUDABLE_ = { Styles: true, Api: true, App: true, View_TA: true, View_Supervisor: true, View_Admin: true, Print: true };
