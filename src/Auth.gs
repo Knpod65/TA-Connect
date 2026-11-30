@@ -243,6 +243,9 @@ function meDto_(ctx) {
     roles: ctx.roles,
     studentId: ctx.student ? ctx.student.studentId : null,
     termLabel: st.termLabel,
-    appTitle: st.appTitle
+    appTitle: st.appTitle,
+    facultyName: st.facultyName,
+    targetMinutes: st.targetMinutes,
+    limits: { taskMaxWords: st.taskMaxWords, taskMaxChars: st.taskMaxChars, doneForMaxChars: st.doneForMaxChars }
   };
 }

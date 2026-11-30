@@ -1,0 +1,413 @@
+<script>
+/**
+ * View_Admin.html: หน้าผู้ดูแล (จอกว้าง)
+ * admin.summary ตารางสรุป · admin.settings ตั้งค่า · admin.import นำเข้ารายชื่อ · admin.users ผู้ใช้ · admin.majors สาขา
+ */
+(function () {
+  var ui = TA.ui, esc = ui.esc, app = TA.app;
+  var NAV = [['admin.summary', 'สรุปชั่วโมง'], ['admin.import', 'นำเข้ารายชื่อ'], ['admin.users', 'ผู้ใช้'], ['admin.majors', 'สาขา'], ['admin.settings', 'ตั้งค่า']];
+  TA.adminNav = NAV;
+  var ROLE_TH = { TA: 'TA', SUPERVISOR: 'ผู้มอบหมายงาน', ADMIN: 'ผู้ดูแล' };
+
+  function page(html) { return ui.mount(app.shell(html, { wide: true, nav: NAV })); }
+  function loadingPage() { ui.mount(app.shell(ui.loading(), { wide: true, nav: NAV }), { noFocus: true }); }
+  function head(title, sub, actions) {
+    return '<div class="between"><div class="stack" style="gap:2px"><h1>' + esc(title) + '</h1>' + (sub ? '<span class="small muted">' + sub + '</span>' : '') + '</div>' +
+      (actions ? '<div class="wrapflex">' + actions + '</div>' : '') + '</div>';
+  }
+  function cellRound(r) {
+    var b = r.status === 'CONFIRMED' ? '<span class="badge ok">ยืนยัน' + (r.uploaded ? ' · อัปโหลด' : '') + '</span>' : '<span class="badge">ยังไม่ยืนยัน</span>';
+    return '<div class="stack" style="gap:2px"><strong>' + esc(r.text) + '</strong><span class="small muted">' + esc(r.updatedText) + '</span>' + b + '</div>';
+  }
+  function copyText(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(text);
+    var ta = document.createElement('textarea');
+    ta.value = text; document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); } finally { ta.remove(); }
+    return Promise.resolve();
+  }
+
+  /* ---------- สรุปชั่วโมง ---------- */
+  TA.route('admin.summary', {
+    roles: ['ADMIN'], title: 'สรุปชั่วโมง',
+    render: function (p) {
+      loadingPage();
+      return TA.api('admin.summary', {}).then(function (d) {
+        var state = { q: p.q || '', filter: p.filter || 'all' };
+        var reached = d.rows.filter(function (r) { return r.total.reachedTarget; }).length;
+        var confirmed = function (n) { return d.rows.filter(function (r) { return r['r' + n].status === 'CONFIRMED'; }).length; };
+        var html = head('สรุปชั่วโมง TA', 'ภาค ' + esc(d.termLabel) + ' · ' + esc(d.rangeText) + ' · ข้อมูล ณ ' + esc(d.asOfText),
+          '<button type="button" class="btn btn-ghost btn-sm" data-act="refresh">รีเฟรช</button>' +
+          '<button type="button" class="btn btn-ghost btn-sm" data-act="copy">คัดลอกตาราง</button>' +
+          '<button type="button" class="btn btn-ghost btn-sm" data-act="csv">' + ui.icon.download + 'CSV</button>' +
+          '<button type="button" class="btn btn-primary btn-sm" data-act="pilot">ส่งยอดไปแอปตรวจสอบชั่วโมง</button>') +
+          '<div class="grid3">' +
+          '<div class="card kpi"><span class="small muted">TA ทั้งหมด</span><strong>' + d.count + ' คน</strong></div>' +
+          '<div class="card kpi"><span class="small muted">ถึงเป้าแล้ว</span><strong>' + reached + ' คน</strong></div>' +
+          '<div class="card kpi"><span class="small muted">ยืนยันช่วงที่ 1 / 2</span><strong>' + confirmed(1) + ' / ' + confirmed(2) + '</strong></div></div>' +
+          '<div class="between"><div class="wrapflex" role="group" aria-label="ตัวกรอง">' +
+          [['all', 'ทั้งหมด'], ['below', 'ยังไม่ถึงเป้า'], ['unconfirmed', 'ยังยืนยันไม่ครบ']].map(function (f) {
+            return '<button type="button" class="chip" data-f="' + f[0] + '" aria-pressed="' + (state.filter === f[0]) + '">' + f[1] + '</button>';
+          }).join('') + '</div>' +
+          '<label class="sr-only" for="q">ค้นหา</label><input id="q" class="field" type="search" placeholder="ค้นหาชื่อหรือรหัสนักศึกษา" style="max-width:320px" value="' + esc(state.q) + '"></div>' +
+          '<div class="table-box"><table class="data"><caption class="sr-only">ชั่วโมงของ TA แต่ละคน</caption><thead><tr><th>#</th><th>ชื่อ</th><th>รหัส</th><th>ผู้มอบหมายงาน</th><th>ช่วงที่ 1</th><th>ช่วงที่ 2</th><th>รวม</th></tr></thead><tbody id="rows"></tbody></table></div>';
+        var root = page(html);
+        function draw() {
+          var q = state.q.trim().toLowerCase();
+          var list = d.rows.filter(function (r) {
+            if (q && (r.studentId + ' ' + r.name).toLowerCase().indexOf(q) < 0) return false;
+            if (state.filter === 'below') return !r.total.reachedTarget;
+            if (state.filter === 'unconfirmed') return r.r1.status !== 'CONFIRMED' || r.r2.status !== 'CONFIRMED';
+            return true;
+          });
+          ui.$('#rows', root).innerHTML = list.length ? list.map(function (r) {
+            return '<tr class="click" data-go="sup.ta" data-params="' + esc(JSON.stringify({ studentId: r.studentId, back: 'admin.summary' })) + '" tabindex="0">' +
+              '<td>' + r.no + '</td><td><strong>' + esc(r.name) + '</strong></td><td>' + esc(r.studentId) + '</td><td>' + esc(r.supervisorName || '-') + '</td>' +
+              '<td>' + cellRound(r.r1) + '</td><td>' + cellRound(r.r2) + '</td>' +
+              '<td><div class="stack" style="gap:2px"><strong>' + esc(r.total.text) + '</strong><span class="small muted">' + r.total.percent + '% ของเป้า</span>' +
+              (r.total.reachedTarget ? '<span class="badge ok">ถึงเป้า</span>' : '<span class="badge warn">ยังไม่ถึงเป้า</span>') + '</div></td></tr>';
+          }).join('') : '<tr><td colspan="7" class="empty">ไม่พบ TA ตามเงื่อนไข</td></tr>';
+        }
+        draw();
+        ui.$$('[data-f]', root).forEach(function (b) {
+          b.onclick = function () {
+            state.filter = b.dataset.f;
+            ui.$$('[data-f]', root).forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+            draw();
+          };
+        });
+        ui.$('#q', root).oninput = function (e) { state.q = e.target.value; draw(); };
+        ui.$('#rows', root).onkeydown = function (e) { if (e.key === 'Enter' && e.target.dataset.go) e.target.click(); };
+        ui.$('[data-act="refresh"]', root).onclick = function () { app.reload(); };
+        ui.$('[data-act="csv"]', root).onclick = function (e) {
+          ui.busy(e.currentTarget, function () {
+            return TA.api('admin.export').then(function (x) { ui.download(x.filename + '.csv', x.csv); ui.toast('ดาวน์โหลด CSV แล้ว', 'ok'); }).catch(ui.error);
+          });
+        };
+        ui.$('[data-act="copy"]', root).onclick = function (e) {
+          ui.busy(e.currentTarget, function () {
+            return TA.api('admin.export').then(function (x) {
+              var tsv = x.table.map(function (r) { return r.map(function (c) { return String(c).replace(/[\t\n]/g, ' '); }).join('\t'); }).join('\n');
+              return copyText(tsv).then(function () { ui.toast('คัดลอกแล้ว วางใน Google Sheets ได้เลย', 'ok'); });
+            }).catch(ui.error);
+          });
+        };
+        ui.$('[data-act="pilot"]', root).onclick = function (e) {
+          var btn = e.currentTarget;
+          ui.confirm({ title: 'ส่งยอดไปแอปตรวจสอบชั่วโมง?', text: 'จะเขียนทับข้อมูลเดิมในแท็บปลายทางด้วยยอดล่าสุดของ TA ' + d.count + ' คน', ok: 'ส่งยอด' }).then(function (yes) {
+            if (!yes) return;
+            ui.busy(btn, function () { return TA.api('admin.pushPilot').then(function (r) { ui.toast(r.message, 'ok'); }).catch(ui.error); }, 'กำลังส่ง…');
+          });
+        };
+      });
+    }
+  });
+
+  /* ---------- ตั้งค่า ---------- */
+  var GROUPS = [
+    ['เทอมและช่วงลงงาน', ['TERM_LABEL', 'TERM_START', 'TERM_END', 'R1_START', 'R1_END', 'R2_START', 'R2_END', 'TARGET_MINUTES']],
+    ['การลงงาน', ['TASK_MAX_WORDS', 'TASK_MAX_CHARS', 'DONE_FOR_MAX_CHARS']],
+    ['ชื่อระบบและ PDF', ['APP_TITLE', 'FACULTY_NAME', 'PDF_NOTES']],
+    ['อีเมลและการเข้าสู่ระบบ', ['MAIL_SENDER_NAME', 'MAIL_REPLY_TO', 'OTP_TTL_MIN', 'OTP_MAX_TRIES', 'OTP_RESEND_SEC', 'SESSION_DAYS']],
+    ['ส่งยอดไปแอปตรวจสอบชั่วโมง', ['PILOT_SHEET_ID', 'PILOT_TAB']]
+  ];
+
+  function settingField(k, rule, val) {
+    rule = rule || { type: 'text', label: k };
+    var hint = rule.type === 'int' ? 'ระหว่าง ' + ui.num(rule.min) + ' ถึง ' + ui.num(rule.max) : rule.type === 'termLabel' ? 'เช่น 2/2569' : rule.type === 'sheetId' ? 'วางลิงก์หรือรหัสสเปรดชีต เว้นว่างได้' : '';
+    var input;
+    if (rule.type === 'multiline') input = '<textarea class="field" name="' + k + '" rows="5" maxlength="' + (rule.max || 3000) + '">' + esc(val) + '</textarea>';
+    else {
+      var type = rule.type === 'date' ? 'date' : rule.type === 'int' ? 'number' : rule.type === 'email' ? 'email' : 'text';
+      input = '<input class="field" name="' + k + '" type="' + type + '" value="' + esc(val) + '"' +
+        (rule.type === 'int' ? ' min="' + rule.min + '" max="' + rule.max + '" inputmode="numeric"' : '') +
+        (rule.max && rule.type === 'text' ? ' maxlength="' + rule.max + '"' : '') + '>';
+    }
+    var extra = k === 'TARGET_MINUTES' ? '<span class="field-help" data-hours></span>' : '';
+    return '<label class="lbl"' + (rule.type === 'multiline' ? ' style="grid-column:1/-1"' : '') + '>' + esc(rule.label) +
+      (hint ? ' <span class="field-help">' + esc(hint) + '</span>' : '') + input + extra + '</label>';
+  }
+
+  TA.route('admin.settings', {
+    roles: ['ADMIN'], title: 'ตั้งค่า',
+    render: function () {
+      loadingPage();
+      return TA.api('admin.settings').then(function (d) {
+        var used = {};
+        var sections = GROUPS.map(function (g) {
+          var keys = g[1].filter(function (k) { return d.order.indexOf(k) >= 0; });
+          keys.forEach(function (k) { used[k] = true; });
+          return '<fieldset class="card"><legend><h2>' + esc(g[0]) + '</h2></legend><div class="grid2">' +
+            keys.map(function (k) { return settingField(k, d.rules[k], d.values[k]); }).join('') + '</div></fieldset>';
+        });
+        var rest = d.order.filter(function (k) { return !used[k]; });
+        if (rest.length) sections.push('<fieldset class="card"><legend><h2>อื่นๆ</h2></legend><div class="grid2">' + rest.map(function (k) { return settingField(k, d.rules[k], d.values[k]); }).join('') + '</div></fieldset>');
+        var html = head('ตั้งค่า', 'แก้ล่าสุด ' + esc(d.updatedAtText || '-') + ' · ทุกค่าในหน้านี้แก้ได้โดยไม่ต้องแก้โค้ด') +
+          '<form id="f-set" class="stack" style="gap:16px" novalidate>' + sections.join('') +
+          '<div class="row" style="justify-content:flex-end"><button type="button" class="btn btn-ghost" data-act="reset">คืนค่าที่ยังไม่บันทึก</button><button type="submit" class="btn btn-primary">ตรวจผลกระทบและบันทึก</button></div></form>' +
+          '<section class="card" aria-labelledby="nt"><h2 id="nt">เริ่มเทอมใหม่</h2>' +
+          '<p class="muted">คัดลอกข้อมูลเทอม ' + esc(d.values.TERM_LABEL) + ' ทั้งหมดไปเก็บในไฟล์ Archive แล้วล้างงาน ช่วง และรายชื่อ TA ออก (เก็บการตั้งค่า สาขา และผู้ดูแลไว้) ทำย้อนกลับในระบบไม่ได้</p>' +
+          '<form id="f-term" class="grid2" novalidate><label class="lbl">ชื่อเทอมใหม่ <span class="field-help">เช่น 1/2570 เว้นว่างได้</span><input class="field" name="newTermLabel" placeholder="1/2570"></label>' +
+          '<div class="stack" style="justify-content:flex-end"><button type="submit" class="btn btn-danger">เริ่มเทอมใหม่…</button></div></form></section>';
+        var root = page(html);
+        var f = ui.$('#f-set', root);
+        var hours = ui.$('[data-hours]', root);
+        function showHours() { if (hours) { var m = Number(f.TARGET_MINUTES.value) || 0; hours.textContent = '= ' + Math.floor(m / 60) + ' ชม. ' + (m % 60) + ' นาที'; } }
+        if (f.TARGET_MINUTES) { f.TARGET_MINUTES.oninput = showHours; showHours(); }
+        ui.$('[data-act="reset"]', root).onclick = function () { app.reload(); };
+        f.onsubmit = function (e) {
+          e.preventDefault();
+          var data = ui.formData(f);
+          var btn = f.querySelector('button[type="submit"]');
+          ui.busy(btn, function () {
+            return TA.api('admin.previewSettings', data).then(function (pv) {
+              ui.fieldErrors(f, null);
+              return ui.confirm({
+                title: 'บันทึกการตั้งค่า?',
+                text: pv.message + (pv.roundsToReopen ? ' TA ที่ได้รับผลกระทบต้องยืนยันและพิมพ์ใหม่' : ''),
+                ok: 'บันทึก', danger: !!pv.roundsToReopen
+              }).then(function (yes) {
+                if (!yes) return;
+                return TA.api('admin.saveSettings', data).then(function (r) {
+                  ui.toast(r.message, 'ok');
+                  return TA.api('me').then(function (me) { TA.session.setMe(me); app.me = me; return app.reload(); });
+                });
+              });
+            }).catch(function (err) { if (!ui.fieldErrors(f, err)) ui.error(err); });
+          }, 'กำลังตรวจ…');
+        };
+        var ft = ui.$('#f-term', root);
+        ft.onsubmit = function (e) {
+          e.preventDefault();
+          var newLabel = ft.newTermLabel.value.trim();
+          ui.confirm({
+            title: 'เริ่มเทอมใหม่?',
+            text: 'ข้อมูลเทอม ' + d.values.TERM_LABEL + ' จะถูกย้ายไป Archive และล้างออกจากระบบ พิมพ์ ' + d.values.TERM_LABEL + ' เพื่อยืนยัน',
+            input: { label: 'พิมพ์ชื่อเทอมปัจจุบัน', placeholder: d.values.TERM_LABEL, mustEqual: d.values.TERM_LABEL },
+            ok: 'เริ่มเทอมใหม่', danger: true
+          }).then(function (typed) {
+            if (!typed) return;
+            ui.busy(ft.querySelector('button'), function () {
+              return TA.api('admin.startNewTerm', { confirmText: typed, newTermLabel: newLabel }).then(function (r) {
+                ui.toast(r.message, 'ok'); return app.reload();
+              }).catch(ui.error);
+            }, 'กำลังเก็บข้อมูล…');
+          });
+        };
+      });
+    }
+  });
+
+  /* ---------- นำเข้ารายชื่อ ---------- */
+  var ACTION_TH = { new: ['เพิ่มใหม่', 'info'], update: ['อัปเดต', 'warn'], same: ['ไม่เปลี่ยน', ''], deactivate: ['ปิดการใช้งาน', 'bad'], fix: ['ต้องแก้', 'bad'] };
+
+  TA.route('admin.import', {
+    roles: ['ADMIN'], title: 'นำเข้ารายชื่อ',
+    render: function () {
+      var state = { rows: null, source: '', plan: null };
+      var html = head('นำเข้ารายชื่อ TA', 'อ่านไฟล์ Excel ในเครื่องนี้ ไม่อัปโหลดไฟล์ขึ้นไปเก็บ ส่งเฉพาะตารางไปตรวจ') +
+        '<section class="card"><h2>1. เลือกไฟล์</h2>' +
+        '<div class="wrapflex"><label class="btn btn-primary btn-sm" style="cursor:pointer">เลือกไฟล์ .xlsx / .csv<input type="file" id="file" accept=".xlsx,.xls,.csv" class="sr-only"></label>' +
+        '<button type="button" class="btn btn-ghost btn-sm" data-act="sheet">ใช้ข้อมูลในแท็บ Import_Roster</button></div>' +
+        '<div id="sheet-pick"></div><p class="small muted" id="src">ยังไม่ได้เลือก</p></section>' +
+        '<section class="card" id="preview" hidden></section>';
+      var root = page(html);
+
+      function preview() {
+        var box = ui.$('#preview', root);
+        box.hidden = false;
+        box.innerHTML = '<h2>2. ตรวจผล</h2>' + ui.loading('กำลังตรวจ…');
+        return TA.api('admin.importPreview', state.rows ? { rows: state.rows } : {}).then(function (pv) {
+          state.plan = pv;
+          var c = pv.counts;
+          var chips = ['new', 'update', 'same', 'deactivate', 'fix'].map(function (k) {
+            return '<button type="button" class="chip" data-a="' + k + '" aria-pressed="false">' + ACTION_TH[k][0] + ' ' + c[k] + '</button>';
+          }).join('');
+          var canCommit = c.new + c.update + c.deactivate > 0;
+          box.innerHTML = '<h2>2. ตรวจผล</h2><p class="muted">' + esc(state.source) + '</p>' +
+            '<div class="wrapflex" role="group" aria-label="กรองตามผล"><button type="button" class="chip" data-a="" aria-pressed="true">ทั้งหมด ' + pv.items.length + '</button>' + chips + '</div>' +
+            (c.supervisorChanged ? '<div class="notice warn">' + ui.icon.info + '<span>มี TA ' + c.supervisorChanged + ' คนเปลี่ยนผู้มอบหมายงาน ตรวจในตารางก่อนยืนยัน</span></div>' : '') +
+            (c.fix ? '<div class="notice warn">' + ui.icon.warn + '<span>แถวที่ "ต้องแก้" ' + c.fix + ' แถวจะถูกข้าม แก้ในไฟล์แล้วนำเข้าใหม่ได้</span></div>' : '') +
+            (c.deactivate ? '<div class="notice warn">' + ui.icon.warn + '<span>TA ' + c.deactivate + ' คนไม่อยู่ในไฟล์นี้ จะถูกปิดการใช้งาน (งานที่ลงไว้ยังอยู่)</span></div>' : '') +
+            '<div class="table-box"><table class="data"><thead><tr><th>แถว</th><th>ผล</th><th>รหัส</th><th>ชื่อ</th><th>สาขา</th><th>ผู้มอบหมายงาน</th><th>หมายเหตุ</th></tr></thead><tbody id="items"></tbody></table></div>' +
+            '<div class="row" style="justify-content:flex-end"><button type="button" class="btn btn-primary" data-act="commit"' + (canCommit ? '' : ' disabled') + '>ยืนยันนำเข้า</button></div>';
+          function draw(filter) {
+            var list = pv.items.filter(function (it) { return !filter || it.action === filter; });
+            ui.$('#items', box).innerHTML = list.length ? list.map(function (it) {
+              var a = ACTION_TH[it.action] || [it.action, ''];
+              return '<tr><td>' + (it.line || '-') + '</td><td><span class="badge ' + a[1] + '">' + a[0] + '</span></td><td>' + esc(it.studentId) + '</td><td>' + esc(it.name) + '</td>' +
+                '<td>' + esc(it.majorName || '-') + '</td><td>' + esc(it.supName || '-') + (it.supervisorChanged ? '<div class="small muted">เดิม ' + esc(it.previousSupervisor || '-') + '</div>' : '') + '</td>' +
+                '<td class="small">' + esc((it.problems || []).join(' · ')) + '</td></tr>';
+            }).join('') : '<tr><td colspan="7" class="empty">ไม่มีรายการ</td></tr>';
+          }
+          draw('');
+          ui.$$('[data-a]', box).forEach(function (b) {
+            b.onclick = function () { ui.$$('[data-a]', box).forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); }); draw(b.dataset.a); };
+          });
+          ui.$('[data-act="commit"]', box).onclick = function (e) {
+            var btn = e.currentTarget;
+            ui.confirm({ title: 'ยืนยันนำเข้า?', text: 'เพิ่ม ' + c.new + ' · อัปเดต ' + c.update + ' · ปิดการใช้งาน ' + c.deactivate + (c.fix ? ' · ข้าม ' + c.fix : ''), ok: 'นำเข้า', danger: c.deactivate > 0 }).then(function (yes) {
+              if (!yes) return;
+              ui.busy(btn, function () {
+                return TA.api('admin.importCommit', state.rows ? { rows: state.rows, planHash: pv.planHash } : { planHash: pv.planHash }).then(function (r) {
+                  box.innerHTML = '<h2>นำเข้าเสร็จ</h2><div class="notice ok">' + ui.icon.check + '<span>' + esc(r.message) + '</span></div>' +
+                    '<div class="wrapflex"><button type="button" class="btn btn-ghost btn-sm" data-go="admin.summary">ดูตารางสรุป</button><button type="button" class="btn btn-ghost btn-sm" data-go="admin.users">ดูผู้ใช้</button></div>';
+                }).catch(function (err) { ui.error(err); if (err.code === 'CONFLICT') preview(); });
+              }, 'กำลังนำเข้า…');
+            });
+          };
+        }).catch(function (err) { box.innerHTML = '<h2>2. ตรวจผล</h2><div class="notice warn">' + ui.icon.warn + '<span>' + esc(err.message) + '</span></div>'; });
+      }
+
+      function useSheet(wb, name) {
+        var sh = wb.Sheets[name];
+        state.rows = XLSX.utils.sheet_to_json(sh, { header: 1, raw: false, defval: '' })
+          .map(function (r) { return r.map(function (c) { return String(c); }); })
+          .filter(function (r) { return r.some(function (c) { return c.trim(); }); });
+        state.source = 'ไฟล์ ' + state.fileName + ' · ชีต ' + name + ' · ' + state.rows.length + ' แถว';
+        ui.$('#src', root).textContent = state.source;
+        preview();
+      }
+
+      ui.$('#file', root).onchange = function (e) {
+        var file = e.target.files[0];
+        if (!file) return;
+        if (!window.XLSX) return ui.toast('ตัวอ่าน Excel ยังโหลดไม่เสร็จ ลองอีกครั้งในไม่กี่วินาที', 'bad');
+        if (file.size > 5 * 1024 * 1024) return ui.toast('ไฟล์ใหญ่เกิน 5 MB', 'bad');
+        state.fileName = file.name;
+        var reader = new FileReader();
+        reader.onload = function () {
+          var wb;
+          try { wb = XLSX.read(new Uint8Array(reader.result), { type: 'array' }); } catch (err) { return ui.toast('อ่านไฟล์นี้ไม่ได้ ตรวจว่าเป็น Excel หรือ CSV', 'bad'); }
+          var pick = ui.$('#sheet-pick', root);
+          if (wb.SheetNames.length > 1) {
+            pick.innerHTML = '<label class="lbl">เลือกชีต<select class="field" id="sheet">' + wb.SheetNames.map(function (n) { return '<option>' + esc(n) + '</option>'; }).join('') + '</select></label>';
+            ui.$('#sheet', pick).onchange = function (ev) { useSheet(wb, ev.target.value); };
+          } else pick.innerHTML = '';
+          useSheet(wb, wb.SheetNames[0]);
+        };
+        reader.readAsArrayBuffer(file);
+      };
+      ui.$('[data-act="sheet"]', root).onclick = function () {
+        state.rows = null; state.source = 'แท็บ Import_Roster ในไฟล์ฐานข้อมูล';
+        ui.$('#src', root).textContent = state.source;
+        preview();
+      };
+    }
+  });
+
+  /* ---------- ผู้ใช้ ---------- */
+  TA.route('admin.users', {
+    roles: ['ADMIN'], title: 'ผู้ใช้',
+    render: function (p) {
+      loadingPage();
+      return TA.api('admin.users').then(function (d) {
+        var state = { q: '', role: p.role || '' };
+        var html = head('ผู้ใช้', d.users.length + ' บัญชี · TA เพิ่มผ่านหน้านำเข้ารายชื่อ', '<button type="button" class="btn btn-primary btn-sm" data-act="add">' + ui.icon.plus + 'เพิ่มผู้ใช้</button>') +
+          '<div id="editor"></div>' +
+          '<div class="between"><div class="wrapflex" role="group" aria-label="กรองตามบทบาท">' +
+          [['', 'ทั้งหมด'], ['TA', 'TA'], ['SUPERVISOR', 'ผู้มอบหมายงาน'], ['ADMIN', 'ผู้ดูแล']].map(function (r) {
+            return '<button type="button" class="chip" data-r="' + r[0] + '" aria-pressed="' + (state.role === r[0]) + '">' + r[1] + '</button>';
+          }).join('') + '</div><input class="field" type="search" id="q" placeholder="ค้นหาชื่อหรืออีเมล" aria-label="ค้นหาผู้ใช้" style="max-width:320px"></div>' +
+          '<div class="table-box"><table class="data"><thead><tr><th>ชื่อ</th><th>อีเมล</th><th>บทบาท</th><th>หน่วยงาน</th><th>สถานะ</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>';
+        var root = page(html);
+        function draw() {
+          var q = state.q.toLowerCase();
+          var list = d.users.filter(function (u) {
+            if (state.role && u.roles.indexOf(state.role) < 0) return false;
+            return !q || (u.displayName + ' ' + u.email + ' ' + u.studentId).toLowerCase().indexOf(q) >= 0;
+          });
+          ui.$('#rows', root).innerHTML = list.length ? list.map(function (u) {
+            return '<tr><td><strong>' + esc(u.displayName) + '</strong>' + (u.studentId ? '<div class="small muted">' + esc(u.studentId) + '</div>' : '') + '</td><td>' + esc(u.email) + '</td>' +
+              '<td>' + u.roles.map(function (r) { return '<span class="badge info">' + esc(ROLE_TH[r] || r) + '</span>'; }).join(' ') + '</td><td>' + esc(u.unit || '-') + '</td>' +
+              '<td>' + (u.isActive ? '<span class="badge ok">ใช้งาน</span>' : '<span class="badge">ปิด</span>') + '</td>' +
+              '<td><button type="button" class="link-btn" data-edit="' + esc(u.userId) + '">แก้</button></td></tr>';
+          }).join('') : '<tr><td colspan="6" class="empty">ไม่พบผู้ใช้</td></tr>';
+        }
+        function editor(u) {
+          var box = ui.$('#editor', root);
+          var roles = u ? u.roles : ['SUPERVISOR'];
+          box.innerHTML = '<form class="card" id="f-user" novalidate><h2>' + (u ? 'แก้ผู้ใช้' : 'เพิ่มผู้ใช้') + '</h2><div class="grid2">' +
+            '<label class="lbl">อีเมล<input class="field" type="email" name="email" required value="' + esc(u ? u.email : '') + '" autocomplete="off"></label>' +
+            '<label class="lbl">ชื่อที่แสดง<input class="field" name="displayName" required maxlength="120" value="' + esc(u ? u.displayName : '') + '"></label>' +
+            '<label class="lbl">หน่วยงาน <span class="field-help">ไม่บังคับ</span><input class="field" name="unit" maxlength="120" value="' + esc(u ? u.unit : '') + '"></label>' +
+            '<fieldset><legend>บทบาท</legend><div class="wrapflex">' + ['TA', 'SUPERVISOR', 'ADMIN'].map(function (r) {
+              return '<label class="check"><input type="checkbox" name="role" value="' + r + '"' + (roles.indexOf(r) >= 0 ? ' checked' : '') + '>' + ROLE_TH[r] + '</label>';
+            }).join('') + '</div></fieldset>' +
+            '<label class="check"><input type="checkbox" name="isActive"' + (!u || u.isActive ? ' checked' : '') + '>เปิดใช้งาน</label></div>' +
+            '<div class="row" style="justify-content:flex-end"><button type="button" class="btn btn-ghost" data-act="close">ยกเลิก</button><button type="submit" class="btn btn-primary">บันทึก</button></div></form>';
+          var f = ui.$('#f-user', box);
+          f.email.focus();
+          ui.$('[data-act="close"]', f).onclick = function () { box.innerHTML = ''; };
+          f.onsubmit = function (e) {
+            e.preventDefault();
+            var data = {
+              userId: u ? u.userId : '', email: f.email.value, displayName: f.displayName.value, unit: f.unit.value,
+              roles: ui.$$('[name="role"]:checked', f).map(function (x) { return x.value; }), isActive: f.isActive.checked
+            };
+            ui.busy(f.querySelector('button[type="submit"]'), function () {
+              return TA.api('admin.saveUser', data).then(function (r) { ui.toast(r.message, 'ok'); return app.reload(); })
+                .catch(function (err) { if (!ui.fieldErrors(f, err)) ui.error(err); });
+            });
+          };
+        }
+        draw();
+        ui.$('#q', root).oninput = function (e) { state.q = e.target.value; draw(); };
+        ui.$$('[data-r]', root).forEach(function (b) {
+          b.onclick = function () { state.role = b.dataset.r; ui.$$('[data-r]', root).forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); }); draw(); };
+        });
+        ui.$('[data-act="add"]', root).onclick = function () { editor(null); };
+        ui.$('#rows', root).onclick = function (e) {
+          var b = e.target.closest('[data-edit]');
+          if (!b) return;
+          editor(d.users.filter(function (u) { return u.userId === b.dataset.edit; })[0]);
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        };
+      });
+    }
+  });
+
+  /* ---------- สาขา ---------- */
+  TA.route('admin.majors', {
+    roles: ['ADMIN'], title: 'สาขา',
+    render: function () {
+      loadingPage();
+      return TA.api('admin.majors').then(function (d) {
+        var html = head('สาขาวิชา', 'ใช้จับคู่ชื่อสาขาตอนนำเข้า Excel และแสดงบน PDF · รหัสสาขาแก้ไม่ได้ และลบไม่ได้ เพื่อไม่ให้ข้อมูลเทอมเก่าอ้างหาไม่เจอ',
+          '<button type="button" class="btn btn-primary btn-sm" data-act="add">' + ui.icon.plus + 'เพิ่มสาขา</button>') +
+          '<div id="editor"></div>' +
+          '<div class="table-box"><table class="data"><thead><tr><th>รหัส</th><th>ชื่อไทย</th><th>ชื่ออังกฤษ</th><th>คำที่ใช้จับคู่</th><th>TA</th><th></th></tr></thead><tbody>' +
+          (d.majors.length ? d.majors.map(function (m) {
+            return '<tr><td><strong>' + esc(m.code) + '</strong></td><td>' + esc(m.nameTh) + '</td><td>' + esc(m.nameEn || '-') + '</td>' +
+              '<td class="small">' + esc((m.aliases || []).join(' · ') || '-') + '</td><td class="num">' + m.activeStudents + '</td>' +
+              '<td><button type="button" class="link-btn" data-edit="' + esc(m.code) + '">แก้</button></td></tr>';
+          }).join('') : '<tr><td colspan="6" class="empty">ยังไม่มีสาขา</td></tr>') + '</tbody></table></div>';
+        var root = page(html);
+        function editor(m) {
+          var box = ui.$('#editor', root);
+          box.innerHTML = '<form class="card" id="f-major" novalidate><h2>' + (m ? 'แก้สาขา ' + esc(m.code) : 'เพิ่มสาขา') + '</h2><div class="grid2">' +
+            '<label class="lbl">รหัสสาขา <span class="field-help">อังกฤษหรือตัวเลข 2–10 ตัว เช่น POL</span><input class="field" name="code" required maxlength="10" value="' + esc(m ? m.code : '') + '"' + (m ? ' readonly' : '') + ' style="text-transform:uppercase"></label>' +
+            '<label class="lbl">ชื่อสาขาภาษาไทย<input class="field" name="nameTh" required maxlength="120" value="' + esc(m ? m.nameTh : '') + '"></label>' +
+            '<label class="lbl">ชื่อสาขาภาษาอังกฤษ <span class="field-help">ไม่บังคับ</span><input class="field" name="nameEn" maxlength="120" value="' + esc(m ? m.nameEn : '') + '"></label>' +
+            '<label class="lbl">คำที่ใช้จับคู่ <span class="field-help">บรรทัดละคำ เช่นชื่อย่อหรือชื่อที่สะกดต่างกันในไฟล์ Excel</span><textarea class="field" name="aliases" rows="3">' + esc(m ? (m.aliases || []).join('\n') : '') + '</textarea></label>' +
+            '</div><div class="row" style="justify-content:flex-end"><button type="button" class="btn btn-ghost" data-act="close">ยกเลิก</button><button type="submit" class="btn btn-primary">บันทึก</button></div></form>';
+          var f = ui.$('#f-major', box);
+          (m ? f.nameTh : f.code).focus();
+          ui.$('[data-act="close"]', f).onclick = function () { box.innerHTML = ''; };
+          f.onsubmit = function (e) {
+            e.preventDefault();
+            ui.busy(f.querySelector('button[type="submit"]'), function () {
+              return TA.api('admin.saveMajor', ui.formData(f)).then(function (r) { ui.toast(r.message, 'ok'); return app.reload(); })
+                .catch(function (err) { if (!ui.fieldErrors(f, err)) ui.error(err); });
+            });
+          };
+        }
+        ui.$('[data-act="add"]', root).onclick = function () { editor(null); };
+        ui.$$('[data-edit]', root).forEach(function (b) {
+          b.onclick = function () { editor(d.majors.filter(function (m) { return m.code === b.dataset.edit; })[0]); window.scrollTo({ top: 0, behavior: 'smooth' }); };
+        });
+      });
+    }
+  });
+})();
+</script>

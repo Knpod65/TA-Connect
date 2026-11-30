@@ -1,0 +1,105 @@
+<script>
+/**
+ * Print.html: หน้า PDF บนกระดาษขาว (A4) แล้วใช้ window.print() ให้ผู้ใช้เลือก "บันทึกเป็น PDF"
+ * kind: round (ตารางปฏิบัติงานรายช่วง ให้ผู้มอบหมายงานเซ็น) | term (ภาพรวมทั้งเทอม)
+ */
+(function () {
+  var ui = TA.ui, esc = ui.esc, app = TA.app;
+
+  function notesHtml(text) {
+    var lines = String(text || '').split(/\r?\n/).map(function (s) { return s.trim(); }).filter(String);
+    if (!lines.length) return '';
+    return '<div class="notes"><strong>หมายเหตุ</strong><ol>' + lines.map(function (l) { return '<li>' + esc(l) + '</li>'; }).join('') + '</ol></div>';
+  }
+
+  function meta(d) {
+    return '<div class="meta"><div><strong>ชื่อ-สกุล</strong> ' + esc(d.student.name) + '</div><div><strong>รหัสนักศึกษา</strong> ' + esc(d.student.studentId) + '</div>' +
+      '<div><strong>สาขาวิชา</strong> ' + esc(d.student.majorName) + '</div><div><strong>ผู้มอบหมายงาน</strong> ' + esc(d.supervisorName || '-') + '</div></div>';
+  }
+
+  function sign(d) {
+    return '<div class="sign"><div class="stack"><span>ลงชื่อ ...................................................... ผู้มอบหมายงาน</span>' +
+      '<span>( ' + esc(d.supervisorName || '......................................................') + ' )</span>' +
+      '<span>วันที่ ........ / ........ / ............</span></div></div>';
+  }
+
+  function foot(d) {
+    return '<div class="foot"><span>พิมพ์จาก TA-Connect เมื่อ ' + esc(d.printedAtText) + '</span><span>รหัสอ้างอิง ' + esc(d.refCode) + '</span></div>';
+  }
+
+  function roundPaper(d) {
+    var rows = d.rows.map(function (r) {
+      return '<tr><td class="c">' + r.no + '</td><td>' + esc(r.task) + (r.doneFor ? '<div class="forwho">ทำให้: ' + esc(r.doneFor) + '</div>' : '') + '</td>' +
+        '<td class="c">' + esc(r.workDateText) + '</td><td class="c">' + esc(r.timeText) + '</td></tr>';
+    }).join('');
+    return '<article class="paper" aria-label="ตารางปฏิบัติงานช่วงที่ ' + d.roundNo + '">' +
+      '<h1>ตารางปฏิบัติงานสำหรับนักศึกษาผู้ช่วยงานอาจารย์/สำนักงาน</h1>' +
+      '<p class="center" style="margin:2px 0 0">' + esc(d.facultyName) + '</p>' +
+      '<p class="center" style="margin:2px 0 0">ภาคการศึกษาที่ ' + esc(d.semester) + ' ปีการศึกษา ' + esc(d.academicYear) + ' · ช่วงที่ ' + d.roundNo + ' · ระยะเวลาปฏิบัติงาน ' + esc(d.rangeText) + '</p>' +
+      meta(d) +
+      '<table><thead><tr><th style="width:52px">ลำดับ</th><th>ภาระงานที่ได้รับมอบหมาย</th><th style="width:120px">วัน/เดือน/ปี</th><th style="width:110px">จำนวนชั่วโมง</th></tr></thead>' +
+      '<tbody>' + rows + '<tr class="total"><td colspan="3" style="text-align:right">รวมจำนวนชั่วโมงช่วงที่ ' + d.roundNo + '</td><td class="c">' + esc(d.totalText) + '</td></tr></tbody></table>' +
+      sign(d) + notesHtml(d.notes) + foot(d) + '</article>';
+  }
+
+  function termPaper(d) {
+    var t = d.totals;
+    var forRows = d.byDoneFor.map(function (f) {
+      return '<tr><td>' + esc(f.name) + '</td><td class="c">' + esc(f.minutesText) + '</td><td class="c">' + f.percent + '%</td></tr>';
+    }).join('');
+    var rows = d.rows.map(function (r) {
+      return '<tr><td class="c">' + r.no + '</td><td class="c">' + esc(r.workDateText) + '</td><td class="c">' + r.roundNo + '</td><td>' + esc(r.task) +
+        (r.doneFor ? '<div class="forwho">ทำให้: ' + esc(r.doneFor) + '</div>' : '') + '</td><td class="c">' + esc(r.minutesText) + '</td></tr>';
+    }).join('');
+    return '<article class="paper" aria-label="ภาพรวมทั้งเทอม">' +
+      '<h1>สรุปการปฏิบัติงานของนักศึกษาผู้ช่วยงานอาจารย์/สำนักงาน ทั้งภาคการศึกษา</h1>' +
+      '<p class="center" style="margin:2px 0 0">' + esc(d.facultyName) + '</p>' +
+      '<p class="center" style="margin:2px 0 0">ภาคการศึกษาที่ ' + esc(d.semester) + ' ปีการศึกษา ' + esc(d.academicYear) + '</p>' +
+      meta(d) +
+      '<table style="margin-bottom:14px"><thead><tr><th>ช่วง</th><th>ระยะเวลา</th><th>เวลารวม</th><th>สถานะ</th></tr></thead><tbody>' +
+      [1, 2].map(function (n) {
+        var r = t.rounds[n];
+        return '<tr><td class="c">ช่วงที่ ' + n + '</td><td class="c">' + esc(r.rangeText) + '</td><td class="c">' + esc(r.minutesText) + '</td><td class="c">' +
+          (r.status === 'CONFIRMED' ? 'ยืนยันแล้ว ฉบับที่ ' + r.versionNo : 'ยังไม่ยืนยัน') + '</td></tr>';
+      }).join('') +
+      '<tr class="total"><td colspan="2" style="text-align:right">รวมทั้งเทอม (' + d.workDays + ' วันทำงาน)</td><td class="c">' + esc(t.totalText) + '</td><td class="c">' +
+      (t.reachedTarget ? 'ถึงเป้า' : 'ขาดอีก ' + esc(t.remainingText)) + '</td></tr></tbody></table>' +
+      '<table style="margin-bottom:14px"><thead><tr><th>ทำให้</th><th style="width:130px">เวลา</th><th style="width:90px">สัดส่วน</th></tr></thead><tbody>' + forRows + '</tbody></table>' +
+      '<table><thead><tr><th style="width:48px">ลำดับ</th><th style="width:110px">วันที่</th><th style="width:48px">ช่วง</th><th>ภาระงาน</th><th style="width:110px">เวลา</th></tr></thead><tbody>' + rows + '</tbody></table>' +
+      sign(d) + foot(d) + '</article>';
+  }
+
+  TA.route('print', {
+    roles: ['TA', 'SUPERVISOR', 'ADMIN'], title: 'พิมพ์ PDF',
+    render: function (p) {
+      var root = ui.mount(ui.loading('กำลังเตรียมเอกสาร…'), { noFocus: true });
+      return TA.api('print.data', { kind: p.kind, roundNo: p.roundNo, studentId: p.studentId }).then(function (d) {
+        var title = d.kind === 'term' ? 'PDF ภาพรวมเทอม' : 'PDF ช่วงที่ ' + d.roundNo;
+        var html = '<div class="print-bar no-print"><div class="row"><button type="button" class="icon-btn" data-act="back" aria-label="กลับ">' + ui.icon.back + '</button>' +
+          '<div class="stack" style="gap:0"><h1 style="font-size:18px">' + esc(title) + '</h1><span class="small muted">กดพิมพ์ แล้วเลือก "บันทึกเป็น PDF" ขนาด A4</span></div></div>' +
+          '<button type="button" class="btn btn-primary btn-sm" data-act="print">' + ui.icon.download + 'พิมพ์ / บันทึก PDF</button></div>' +
+          '<div class="paper-scroll">' + (d.kind === 'term' ? termPaper(d) : roundPaper(d)) + '</div>' +
+          (window.innerWidth < 760 ? '<p class="small muted no-print" style="text-align:center">เลื่อนซ้ายขวาเพื่อดูเอกสารเต็มหน้า</p>' : '');
+        root = ui.mount(html);
+        document.body.classList.add('printing');
+        document.title = (d.kind === 'term' ? 'ภาพรวมเทอม' : 'ช่วงที่' + d.roundNo) + '_' + d.student.studentId;
+        ui.$('[data-act="print"]', root).onclick = function () { window.print(); };
+        ui.$('[data-act="back"]', root).onclick = function () {
+          document.body.classList.remove('printing');
+          app.go(p.back || app.homeFor(app.role), p.backParams || {});
+        };
+      }).catch(function (err) {
+        ui.mount(app.shell('<div class="card"><h1>พิมพ์ไม่ได้</h1><p class="muted">' + esc(err && err.message) + '</p>' +
+          '<button type="button" class="btn btn-primary" data-go="' + esc(p.back || app.homeFor(app.role)) + '">กลับ</button></div>', { wide: app.role !== 'TA' }));
+      });
+    }
+  });
+
+  /* ออกจากหน้าพิมพ์ด้วยวิธีอื่น (เช่นสลับบทบาท) ให้พื้นหลังกลับเป็นปกติ */
+  var go = app.go;
+  app.go = function (name, params) {
+    if (name !== 'print') document.body.classList.remove('printing');
+    return go.call(app, name, params);
+  };
+})();
+</script>

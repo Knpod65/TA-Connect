@@ -1,0 +1,61 @@
+<script>
+/**
+ * Api.html: ตัวห่อ google.script.run ให้เป็น Promise
+ * - ส่ง token ไปกับทุกคำขอ และรับซอง { ok, data | error } จาก api() ใน Controller.gs
+ * - BUSY (รอคิวเขียนไม่ทัน) ยังไม่ได้บันทึกอะไร จึงลองซ้ำให้เองได้อย่างปลอดภัย
+ * - AUTH ระหว่างใช้งาน (session หมดอายุ) พากลับหน้าเข้าสู่ระบบ
+ */
+window.TA = window.TA || {};
+
+TA.session = (function () {
+  var KEY = 'ta-connect.session';
+  var mem = null;
+  function read() {
+    if (mem) return mem;
+    try { mem = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { mem = null; }
+    if (mem && mem.expiresAt && new Date(mem.expiresAt) < new Date()) { clear(); }
+    return mem;
+  }
+  function save(s) { mem = s; try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) { /* โหมดส่วนตัว: จำไว้แค่ในหน้านี้ */ } }
+  function clear() { mem = null; try { localStorage.removeItem(KEY); } catch (e) { } }
+  return {
+    get: read,
+    token: function () { var s = read(); return s ? s.token : ''; },
+    save: save,
+    clear: clear,
+    setMe: function (me) { var s = read(); if (s) { s.me = me; save(s); } }
+  };
+})();
+
+TA.api = function (action, payload, opts) {
+  opts = opts || {};
+  var attempts = 0;
+  function once() {
+    return new Promise(function (resolve, reject) {
+      google.script.run
+        .withSuccessHandler(function (res) {
+          if (res && res.ok) return resolve(res.data);
+          reject((res && res.error) || { code: 'INTERNAL', message: 'ระบบตอบกลับผิดรูปแบบ กรุณาลองใหม่' });
+        })
+        .withFailureHandler(function () {
+          reject({ code: 'NETWORK', message: 'เชื่อมต่อระบบไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่' });
+        })
+        .api({ action: action, token: TA.session.token(), payload: payload || {} });
+    });
+  }
+  function run() {
+    attempts++;
+    return once().catch(function (err) {
+      if (err.code === 'BUSY' && attempts < 3) {
+        return new Promise(function (r) { setTimeout(r, 800 * attempts + Math.random() * 400); }).then(run);
+      }
+      if (err.code === 'AUTH' && !opts.authFlow && TA.session.token()) {
+        TA.session.clear();
+        TA.app.toLogin(err.message);
+      }
+      throw err;
+    });
+  }
+  return run();
+};
+</script>

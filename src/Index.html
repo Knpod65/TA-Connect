@@ -3,16 +3,24 @@
 <head>
   <base target="_top">
   <meta charset="utf-8">
+  <meta name="color-scheme" content="dark">
   <title><?= appTitle ?></title>
-  <style>
-    body{margin:0;min-height:100vh;display:grid;place-items:center;background:#1a2081;color:#fff;font:16px/1.6 "Noto Sans Thai",sans-serif;padding:24px;box-sizing:border-box}
-    main{max-width:420px;text-align:center}
-  </style>
+  <?!= include('Styles'); ?>
 </head>
 <body>
-  <main>
-    <h1><?= appTitle ?></h1>
-    <p>ส่วนหลังบ้านพร้อมใช้งานแล้ว หน้าจอสำหรับผู้ใช้จะมาใน Phase 4</p>
-  </main>
+  <div class="sky"><div id="app" aria-live="polite"><div class="loading" role="status">กำลังเปิด <?= appTitle ?>…</div></div></div>
+  <noscript><p style="padding:24px">ต้องเปิด JavaScript จึงจะใช้งานได้</p></noscript>
+  <script>
+    window.TA_APP_TITLE = <?= appTitle ?>;
+    window.TA_FACULTY = <?= facultyName ?>;
+  </script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" defer></script>
+  <?!= include('Assets'); ?>
+  <?!= include('Api'); ?>
+  <?!= include('App'); ?>
+  <?!= include('View_TA'); ?>
+  <?!= include('View_Supervisor'); ?>
+  <?!= include('View_Admin'); ?>
+  <?!= include('Print'); ?>
 </body>
 </html>

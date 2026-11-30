@@ -1,0 +1,381 @@
+<script>
+/**
+ * App.html: ส่วนกลางของหน้าเว็บ
+ * - TA.ui: ตัวช่วยสร้าง HTML (escape ทุกค่าที่มาจากข้อมูล), ไอคอน, ปุ่มรอโหลด, ข้อความลอย, หน้าต่างยืนยัน
+ * - TA.app: router แบบสถานะในหน้า เลือกหน้าแรกตามบทบาท และหน้าเข้าสู่ระบบด้วย OTP
+ * - หน้าของแต่ละบทบาทลงทะเบียนผ่าน TA.route(name, { roles, title, render }) ในไฟล์ View_*.html
+ */
+(function () {
+  var A = window.TA_ASSETS || {};
+
+  /* ---------- ตัวช่วยสร้าง HTML ---------- */
+  function esc(v) {
+    return String(v === null || v === undefined ? '' : v)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+  var ICON = {
+    logo: '<svg aria-hidden="true" width="32" height="32" viewBox="0 0 32 32"><rect width="32" height="32" rx="10" fill="var(--color-blurple)"/><path d="M9 11h14M16 11v12M11 19l5 4 5-4" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    back: '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    plus: '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" stroke="#000" stroke-width="2.6" stroke-linecap="round"/></svg>',
+    warn: '<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24"><path d="M12 3l10 18H2z" fill="var(--color-warning)" stroke="#000" stroke-width="1.5" stroke-linejoin="round"/><path d="M12 10v5M12 18v.5" stroke="#000" stroke-width="2" stroke-linecap="round"/></svg>',
+    info: '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="none" stroke="#000" stroke-width="2"/><path d="M12 7v6M12 16.5v.5" stroke="#000" stroke-width="2.2" stroke-linecap="round"/></svg>',
+    check: '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10" stroke="#000" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    download: '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    star: '<svg class="twinkle star" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24"><path d="M12 0l3 9 9 3-9 3-3 9-3-9-9-3 9-3z" fill="#fff"/></svg>',
+    spin: '<svg class="spin" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="3" fill="none" stroke-dasharray="40 20"/></svg>'
+  };
+
+  var ui = {
+    esc: esc,
+    icon: ICON,
+    asset: function (k) { return A[k] || ''; },
+    $: function (sel, root) { return (root || document).querySelector(sel); },
+    $$: function (sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); },
+    /** ใส่ HTML ลงพื้นที่หลัก แล้วเลื่อนขึ้นบนสุด */
+    mount: function (html, opts) {
+      var root = document.getElementById('app');
+      root.innerHTML = html;
+      if (!opts || !opts.keepScroll) window.scrollTo(0, 0);
+      var h = root.querySelector('h1');
+      if (h && !(opts && opts.noFocus)) { h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); }
+      return root;
+    },
+    loading: function (text) {
+      return '<div class="loading" role="status">' + ICON.spin + '<span>' + esc(text || 'กำลังโหลด…') + '</span></div>';
+    },
+    skeleton: function (n) {
+      var s = '';
+      for (var i = 0; i < (n || 3); i++) s += '<div class="skeleton" aria-hidden="true"></div>';
+      return '<div class="wrap" role="status" aria-label="กำลังโหลด">' + s + '</div>';
+    },
+    /** ปุ่มรอผล: ปิดปุ่ม ใส่ spinner ระหว่างรอ แล้วคืนสภาพเดิม */
+    busy: function (btn, promiseFn, busyText) {
+      if (!btn || btn.disabled) return Promise.resolve();
+      var old = btn.innerHTML;
+      btn.disabled = true;
+      btn.setAttribute('aria-busy', 'true');
+      btn.innerHTML = ICON.spin + '<span>' + esc(busyText || 'กำลังบันทึก…') + '</span>';
+      return Promise.resolve().then(promiseFn).finally(function () {
+        if (document.body.contains(btn)) { btn.disabled = false; btn.removeAttribute('aria-busy'); btn.innerHTML = old; }
+      });
+    },
+    toast: function (msg, kind) {
+      var old = document.querySelector('.toast');
+      if (old) old.remove();
+      var t = document.createElement('div');
+      t.className = 'toast' + (kind ? ' ' + kind : '');
+      t.setAttribute('role', kind === 'bad' ? 'alert' : 'status');
+      t.textContent = msg;
+      document.body.appendChild(t);
+      setTimeout(function () { if (t.parentNode) t.remove(); }, kind === 'bad' ? 7000 : 4000);
+    },
+    error: function (err) { ui.toast((err && err.message) || 'เกิดข้อผิดพลาด กรุณาลองใหม่', 'bad'); },
+    /** หน้าต่างยืนยัน คืน Promise<boolean | ค่าที่พิมพ์> */
+    confirm: function (o) {
+      return new Promise(function (resolve) {
+        var back = document.createElement('div');
+        back.className = 'modal-back';
+        back.innerHTML = '<div class="modal" role="dialog" aria-modal="true" aria-labelledby="mtitle">' +
+          '<h2 id="mtitle">' + esc(o.title) + '</h2>' +
+          (o.html || (o.text ? '<p class="muted">' + esc(o.text) + '</p>' : '')) +
+          (o.input ? '<label class="lbl">' + esc(o.input.label) + '<input class="field" id="minput" autocomplete="off" placeholder="' + esc(o.input.placeholder || '') + '"></label>' : '') +
+          '<div class="wrapflex" style="justify-content:flex-end">' +
+          '<button type="button" class="btn btn-ghost" data-m="no">' + esc(o.cancel || 'ยกเลิก') + '</button>' +
+          '<button type="button" class="btn ' + (o.danger ? 'btn-danger' : 'btn-primary') + '" data-m="yes">' + esc(o.ok || 'ตกลง') + '</button>' +
+          '</div></div>';
+        var prev = document.activeElement;
+        function close(v) { back.remove(); document.removeEventListener('keydown', onKey); if (prev && prev.focus) prev.focus(); resolve(v); }
+        function onKey(e) { if (e.key === 'Escape') close(false); }
+        back.addEventListener('click', function (e) {
+          var m = e.target.closest('[data-m]');
+          if (e.target === back) return close(false);
+          if (!m) return;
+          if (m.dataset.m === 'no') return close(false);
+          if (o.input) {
+            var v = back.querySelector('#minput').value.trim();
+            if (o.input.mustEqual && v !== o.input.mustEqual) { back.querySelector('#minput').setAttribute('aria-invalid', 'true'); return; }
+            return close(v || false);
+          }
+          close(true);
+        });
+        document.addEventListener('keydown', onKey);
+        document.body.appendChild(back);
+        (back.querySelector('#minput') || back.querySelector('[data-m="yes"]')).focus();
+      });
+    },
+    /** แสดงข้อความผิดใต้ช่องตาม details.fields ของ VALIDATION */
+    fieldErrors: function (form, err) {
+      ui.$$('.field-err', form).forEach(function (n) { n.remove(); });
+      ui.$$('[aria-invalid]', form).forEach(function (n) { n.removeAttribute('aria-invalid'); });
+      var f = err && err.details && err.details.fields;
+      if (!f) return false;
+      var first = null;
+      Object.keys(f).forEach(function (k) {
+        var input = form.querySelector('[name="' + k + '"]');
+        if (!input) return;
+        input.setAttribute('aria-invalid', 'true');
+        var m = document.createElement('span');
+        m.className = 'field-err';
+        m.id = 'err-' + k;
+        m.textContent = f[k];
+        input.setAttribute('aria-describedby', m.id);
+        (input.closest('.lbl') || input.parentNode).appendChild(m);
+        if (!first) first = input;
+      });
+      if (first) first.focus();
+      return !!first;
+    },
+    formData: function (form) {
+      var o = {};
+      ui.$$('[name]', form).forEach(function (n) {
+        if (n.type === 'checkbox') o[n.name] = n.checked;
+        else o[n.name] = n.value;
+      });
+      return o;
+    },
+    initials: function (name) {
+      var parts = String(name || '').replace(/^(นาย|นางสาว|นาง|อ\.|ผศ\.|รศ\.|ศ\.|ดร\.)+/g, '').trim().split(/\s+/);
+      return (parts[0] ? parts[0].charAt(0) : '') + (parts[1] ? parts[1].charAt(0) : '');
+    },
+    /** นับคำแบบเดียวกับ countWords_ ใน Utils.gs */
+    countWords: function (text) {
+      var s = String(text || '').trim();
+      if (!s) return 0;
+      if (window.Intl && Intl.Segmenter) {
+        var n = 0, it = new Intl.Segmenter('th', { granularity: 'word' }).segment(s);
+        for (var seg of it) if (seg.isWordLike) n++;
+        return n;
+      }
+      return s.split(/\s+/).length;
+    },
+    num: function (n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ','); },
+    pct: function (p) { return Math.max(0, Math.min(100, Number(p) || 0)); },
+    statusBadge: function (r) {
+      if (r.status === 'CONFIRMED') return '<span class="badge ok">ยืนยันแล้ว · ฉบับที่ ' + esc(r.versionNo) + '</span>';
+      if (r.needsReconfirm) return '<span class="badge warn">ต้องยืนยันใหม่</span>';
+      return '<span class="badge">กำลังลงงาน</span>';
+    },
+    download: function (filename, text, mime) {
+      try {
+        var blob = new Blob([text], { type: mime || 'text/csv;charset=utf-8' });
+        var a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+        return true;
+      } catch (e) { return false; }
+    }
+  };
+  TA.ui = ui;
+
+  /* ---------- router ---------- */
+  var ROUTES = {};
+  TA.route = function (name, def) { ROUTES[name] = def; };
+
+  var app = {
+    me: null,
+    current: null,
+    params: null,
+    /** บทบาทที่กำลังใช้ (ผู้ใช้หนึ่งคนอาจมีหลายบทบาท) */
+    role: null,
+    homeFor: function (role) {
+      return { TA: 'ta.home', SUPERVISOR: 'sup.list', ADMIN: 'admin.summary' }[role] || 'ta.home';
+    },
+    go: function (name, params) {
+      var r = ROUTES[name];
+      if (!r) return app.go(app.homeFor(app.role));
+      if (!app.me) return app.toLogin();
+      if (r.roles && r.roles.indexOf(app.role) < 0) {
+        var ok = r.roles.filter(function (x) { return app.me.roles.indexOf(x) >= 0; })[0];
+        if (!ok) return app.go(app.homeFor(app.role));
+        app.role = ok;
+      }
+      app.current = name;
+      app.params = params || {};
+      document.title = (r.title ? r.title + ' · ' : '') + (app.me.appTitle || 'TA-Connect');
+      try { sessionStorage.setItem('ta-connect.route', JSON.stringify({ name: name, params: app.params, role: app.role })); } catch (e) { }
+      return Promise.resolve(r.render(app.params)).catch(function (err) {
+        if (err && err.code === 'AUTH') return;
+        ui.mount(app.shell('<div class="card"><h1>โหลดข้อมูลไม่สำเร็จ</h1><p class="muted">' + esc(err && err.message) +
+          '</p><button type="button" class="btn btn-primary" data-act="retry">ลองอีกครั้ง</button></div>', { wide: app.role !== 'TA' }));
+        ui.$('[data-act="retry"]').onclick = function () { app.go(name, params); };
+      });
+    },
+    reload: function () { return app.go(app.current, app.params); },
+
+    /** โครงหน้า: TA ใช้หัวแบบมือถือ ผู้ดูแลและผู้มอบหมายงานใช้แถบเมนูด้านบน */
+    shell: function (body, opts) {
+      opts = opts || {};
+      var me = app.me;
+      var roleSwitch = me.roles.length > 1
+        ? me.roles.map(function (r) {
+          return '<button type="button" data-role="' + r + '"' + (r === app.role ? ' aria-current="page"' : '') + '>' +
+            { TA: 'มุม TA', SUPERVISOR: 'มุมผู้มอบหมายงาน', ADMIN: 'มุมผู้ดูแล' }[r] + '</button>';
+        }).join('')
+        : '';
+      if (opts.wide) {
+        var menu = (opts.nav || []).map(function (n) {
+          return '<button type="button" data-go="' + n[0] + '"' + (app.current === n[0] ? ' aria-current="page"' : '') + '>' + esc(n[1]) + '</button>';
+        }).join('');
+        return '<header class="topbar no-print"><button type="button" class="brand" data-go="' + app.homeFor(app.role) + '">' + ICON.logo + '<span>' + esc(String(me.appTitle || 'TA-Connect').toUpperCase()) + '</span></button>' +
+          '<nav class="nav" aria-label="เมนู">' + menu + '</nav>' +
+          '<div class="row"><nav class="nav" aria-label="สลับบทบาท">' + roleSwitch + '</nav>' +
+          '<button type="button" class="btn btn-primary btn-sm" data-act="account">' + esc(me.displayName) + '</button></div></header>' +
+          '<main class="wrap wide">' + body + '</main>';
+      }
+      return '<main class="wrap">' + body + '</main>';
+    },
+    accountMenu: function () {
+      var me = app.me;
+      var roles = me.roles.length > 1
+        ? '<div class="stack"><span class="small muted">สลับมุมมอง</span><div class="wrapflex">' + me.roles.map(function (r) {
+          return '<button type="button" class="chip" data-role="' + r + '" aria-pressed="' + (r === app.role) + '">' +
+            { TA: 'TA', SUPERVISOR: 'ผู้มอบหมายงาน', ADMIN: 'ผู้ดูแล' }[r] + '</button>';
+        }).join('') + '</div></div>'
+        : '';
+      return ui.confirm({
+        title: me.displayName,
+        html: '<p class="muted">' + esc(me.email) + (me.studentId ? ' · ' + esc(me.studentId) : '') + '</p>' + roles,
+        ok: 'ออกจากระบบ', cancel: 'ปิด', danger: true
+      }).then(function (yes) { if (yes) app.logout(); });
+    },
+    logout: function () {
+      var t = TA.session.token();
+      TA.session.clear();
+      app.me = null;
+      try { sessionStorage.removeItem('ta-connect.route'); } catch (e) { }
+      if (t) google.script.run.withFailureHandler(function () { }).api({ action: 'auth.logout', token: t, payload: {} });
+      app.toLogin('ออกจากระบบแล้ว');
+    },
+
+    /* ---------- เข้าสู่ระบบ ---------- */
+    toLogin: function (msg) {
+      app.me = null;
+      document.title = 'เข้าสู่ระบบ · ' + (window.TA_APP_TITLE || 'TA-Connect');
+      var html = '<div class="sky"><div class="login">' +
+        '<div class="row">' + ICON.logo + '<span class="brand" style="cursor:default">' + esc(String(window.TA_APP_TITLE || 'TA-Connect').toUpperCase()) + '</span></div>' +
+        '<div class="hero">' + (A.hero ? '<img class="main" src="' + A.hero + '" alt="ภาพประกอบตัวการ์ตูนนั่งทำงานกับแล็ปท็อปใต้ท้องฟ้ากลางคืน">' : '') +
+        (A.mascot ? '<img class="float" src="' + A.mascot + '" alt="" aria-hidden="true">' : '') + ICON.star + '</div>' +
+        '<div class="stack" style="gap:8px;margin-top:6px"><h1 style="font-size:30px">ลงชั่วโมงช่วยงาน<br>ได้ทุกวัน ทุกที่</h1>' +
+        '<p class="muted">ระบบลงงานของนักศึกษาช่วยงาน' + (window.TA_FACULTY ? ' ' + esc(window.TA_FACULTY) : '') + '</p></div>' +
+        (msg ? '<div class="notice" role="status">' + ICON.info + '<span>' + esc(msg) + '</span></div>' : '') +
+        '<div id="login-box"></div></div></div>';
+      ui.mount(html, { noFocus: true });
+      app.loginEmailStep();
+    },
+    loginEmailStep: function (email) {
+      var box = ui.$('#login-box');
+      box.innerHTML = '<form class="card" id="f-email" novalidate>' +
+        '<label class="lbl">อีเมลมหาวิทยาลัย<input class="field" name="email" type="email" inputmode="email" autocomplete="email" placeholder="ชื่อ@cmu.ac.th" required value="' + esc(email || '') + '"></label>' +
+        '<button class="btn btn-primary" type="submit">ขอรหัส 6 หลัก</button>' +
+        '<p class="small muted">ระบบจะส่งรหัส 6 หลักไปที่อีเมลนี้ ไม่ต้องตั้งรหัสผ่าน</p></form>';
+      var f = ui.$('#f-email');
+      f.onsubmit = function (e) {
+        e.preventDefault();
+        var v = f.email.value.trim();
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) return ui.fieldErrors(f, { details: { fields: { email: 'กรอกอีเมลให้ถูกต้อง' } } });
+        ui.busy(f.querySelector('button'), function () {
+          return TA.api('auth.requestOtp', { email: v }, { authFlow: true })
+            .then(function (r) { app.loginOtpStep(r.email, r.ttlMin, r.resendAfterSec); })
+            .catch(function (err) {
+              if (err.code === 'RATE_LIMIT' && err.details && err.details.resendAfterSec) return app.loginOtpStep(v, 10, err.details.resendAfterSec);
+              if (!ui.fieldErrors(f, { details: { fields: { email: err.message } } })) ui.error(err);
+            });
+        }, 'กำลังส่งรหัส…');
+      };
+      f.email.focus();
+    },
+    loginOtpStep: function (email, ttl, wait) {
+      var box = ui.$('#login-box');
+      box.innerHTML = '<form class="card" id="f-otp" novalidate>' +
+        '<p class="small">ถ้า <strong>' + esc(email) + '</strong> มีในระบบ รหัสจะไปถึงภายใน 1 นาที ใช้ได้ ' + esc(ttl) + ' นาที (ดูในกล่องจดหมายขยะด้วย)</p>' +
+        '<label class="lbl">รหัส 6 หลัก<input class="field otp-input" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]*" placeholder="••••••"></label>' +
+        '<button class="btn btn-secondary" type="submit">เข้าสู่ระบบ</button>' +
+        '<div class="between small muted"><button type="button" class="link-btn" data-act="change">เปลี่ยนอีเมล</button>' +
+        '<button type="button" class="link-btn" data-act="resend" disabled>ส่งรหัสอีกครั้ง</button></div></form>';
+      var f = ui.$('#f-otp');
+      var resend = f.querySelector('[data-act="resend"]');
+      var left = Number(wait) || 60;
+      var timer = setInterval(function () {
+        if (!document.body.contains(resend)) return clearInterval(timer);
+        left--;
+        if (left <= 0) { clearInterval(timer); resend.disabled = false; resend.textContent = 'ส่งรหัสอีกครั้ง'; }
+        else resend.textContent = 'ส่งรหัสอีกครั้งได้ใน ' + Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0');
+      }, 1000);
+      resend.textContent = 'ส่งรหัสอีกครั้งได้ใน ' + Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0');
+      f.querySelector('[data-act="change"]').onclick = function () { clearInterval(timer); app.loginEmailStep(email); };
+      resend.onclick = function () {
+        ui.busy(resend, function () {
+          return TA.api('auth.requestOtp', { email: email }, { authFlow: true })
+            .then(function (r) { clearInterval(timer); ui.toast('ส่งรหัสใหม่แล้ว', 'ok'); app.loginOtpStep(email, r.ttlMin, r.resendAfterSec); })
+            .catch(ui.error);
+        }, 'กำลังส่ง…');
+      };
+      f.code.addEventListener('input', function () {
+        f.code.value = f.code.value.replace(/\D/g, '').slice(0, 6);
+        if (f.code.value.length === 6) f.requestSubmit ? f.requestSubmit() : f.onsubmit(new Event('submit'));
+      });
+      f.onsubmit = function (e) {
+        if (e && e.preventDefault) e.preventDefault();
+        var code = f.code.value;
+        if (code.length !== 6) return ui.fieldErrors(f, { details: { fields: { code: 'กรอกรหัสให้ครบ 6 หลัก' } } });
+        ui.busy(f.querySelector('button[type="submit"]'), function () {
+          return TA.api('auth.verifyOtp', { email: email, code: code }, { authFlow: true })
+            .then(function (r) {
+              clearInterval(timer);
+              TA.session.save({ token: r.token, expiresAt: r.expiresAt, me: r.me });
+              app.start(r.me);
+            })
+            .catch(function (err) { f.code.value = ''; ui.fieldErrors(f, { details: { fields: { code: err.message } } }); });
+        }, 'กำลังตรวจรหัส…');
+      };
+      f.code.focus();
+    },
+
+    /** เริ่มใช้งานหลังเข้าสู่ระบบ: เลือกบทบาทและหน้าแรก (กลับไปหน้าเดิมถ้ารีเฟรช) */
+    start: function (me) {
+      app.me = me;
+      var saved = null;
+      try { saved = JSON.parse(sessionStorage.getItem('ta-connect.route') || 'null'); } catch (e) { }
+      if (saved && me.roles.indexOf(saved.role) >= 0 && ROUTES[saved.name]) {
+        app.role = saved.role;
+        return app.go(saved.name, saved.params);
+      }
+      app.role = me.roles.indexOf('ADMIN') >= 0 ? 'ADMIN' : me.roles.indexOf('SUPERVISOR') >= 0 ? 'SUPERVISOR' : 'TA';
+      if (me.roles.indexOf('TA') >= 0 && me.studentId) app.role = 'TA';
+      return app.go(app.homeFor(app.role));
+    },
+    boot: function () {
+      var s = TA.session.get();
+      if (!s || !s.token) return app.toLogin();
+      if (s.me) app.me = s.me;
+      ui.mount(ui.loading('กำลังเปิด…'), { noFocus: true });
+      TA.api('me').then(function (me) { TA.session.setMe(me); app.start(me); }).catch(function (err) {
+        if (err.code !== 'AUTH') app.toLogin(err.message);
+      });
+    }
+  };
+  TA.app = app;
+
+  /* ปุ่มที่ใช้ร่วมกันทุกหน้า */
+  document.addEventListener('click', function (e) {
+    var g = e.target.closest('[data-go]');
+    if (g) { e.preventDefault(); var p = g.dataset.params ? JSON.parse(g.dataset.params) : {}; return app.go(g.dataset.go, p); }
+    var r = e.target.closest('[data-role]');
+    if (r) {
+      e.preventDefault();
+      var m = document.querySelector('.modal-back');
+      if (m) m.remove();
+      app.role = r.dataset.role;
+      return app.go(app.homeFor(app.role));
+    }
+    var a = e.target.closest('[data-act="account"]');
+    if (a) { e.preventDefault(); return app.accountMenu(); }
+  });
+
+  document.addEventListener('DOMContentLoaded', app.boot);
+})();
+</script>

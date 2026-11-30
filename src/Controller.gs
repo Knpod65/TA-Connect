@@ -88,14 +88,19 @@ function errorEnvelope_(e, action) {
 function doGet(e) {
   var t = HtmlService.createTemplateFromFile('Index');
   t.appTitle = CONFIG.DEFAULT_SETTINGS.APP_TITLE;
-  try { t.appTitle = getSettings_().appTitle; } catch (err) { /* ยังไม่ได้ setup ก็แสดงหน้าได้ */ }
+  t.facultyName = CONFIG.DEFAULT_SETTINGS.FACULTY_NAME;
+  try {
+    var st = getSettings_();
+    t.appTitle = st.appTitle;
+    t.facultyName = st.facultyName;
+  } catch (err) { /* ยังไม่ได้ setup ก็แสดงหน้าได้ */ }
   return t.evaluate()
     .setTitle(t.appTitle)
     .addMetaTag('viewport', 'width=device-width, initial-scale=1, viewport-fit=cover');
   // ไม่ต้องตั้ง XFrameOptionsMode: ค่า DEFAULT ของ Apps Script กันเว็บอื่นฝังหน้านี้อยู่แล้ว (มีแค่ DEFAULT กับ ALLOWALL)
 }
 
-var INCLUDABLE_ = { Styles: true, Api: true, App: true, View_TA: true, View_Supervisor: true, View_Admin: true, Print: true };
+var INCLUDABLE_ = { Styles: true, Assets: true, Api: true, App: true, View_TA: true, View_Supervisor: true, View_Admin: true, Print: true };
 
 /** ใช้ใน template: <?!= include('Styles'); ?> (รับเฉพาะไฟล์ในรายการ) */
 function include(filename) {
