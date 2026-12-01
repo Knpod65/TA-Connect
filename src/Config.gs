@@ -11,7 +11,9 @@ var CONFIG = Object.freeze({
   PROP: Object.freeze({
     DB_ID: 'DB_SPREADSHEET_ID',
     ARCHIVE_ID: 'ARCHIVE_SPREADSHEET_ID',
-    SECRET: 'SESSION_SECRET'
+    SECRET: 'SESSION_SECRET',
+    // อีเมลผู้ดูแลคนแรก คั่นด้วยจุลภาค ตั้งใน Project Settings → Script properties (ไม่เก็บในโค้ดเพราะ repo เป็น public)
+    ADMIN_EMAILS: 'ADMIN_EMAILS'
   }),
 
   SHEET: Object.freeze({

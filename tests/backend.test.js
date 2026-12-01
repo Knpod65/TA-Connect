@@ -629,3 +629,14 @@ test('checkMail() บอกโควตา รายชื่อที่ขอ�
   assert.equal(env.stats.mails.length, before + 1);
   assert.equal(env.stats.mails[before].to, 'owner@cmu.ac.th');
 });
+
+test('setupAdmin() อ่าน ADMIN_EMAILS: บัญชีที่ deploy เป็นแค่ผู้ส่งอีเมล ไม่ถูกเพิ่มเป็นผู้ดูแล', () => {
+  const env = makeEnv();
+  env.ctx.setup();
+  env.props.set('ADMIN_EMAILS', 'Admin.One@example.com, admin.two@example.ac.th');
+  env.ctx.setupAdmin();
+  const a = login(env, 'admin.one@example.com');
+  const users = ok(call(env, 'admin.users', a)).users.map(u => u.email).sort();
+  assert.deepEqual(users, ['admin.one@example.com', 'admin.two@example.ac.th']);
+  login(env, 'admin.two@example.ac.th');
+});

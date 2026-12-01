@@ -12,7 +12,7 @@
 | Phase 2 design system | เสร็จ อนุมัติแล้ว (`design/02-design-system.md`) |
 | Phase 3 หลังบ้าน | เสร็จ เคย deploy ทดลองจากบัญชี Gmail ส่วนตัวของผู้ดูแล (ผิดบัญชี) วันที่ 1 ธ.ค. 2569 กำลังย้ายไป deploy ใหม่จาก**บัญชี Gmail กลางของงานบริการ** ตามที่ตกลงไว้ (สร้างโปรเจกต์และฐานข้อมูลใหม่ ไม่มีข้อมูลจริงต้องย้าย) |
 | Phase 4 หน้าเว็บ | เขียนเสร็จ commit `bee2559` ทดสอบบนเครื่องแล้ว **ยังไม่ได้ push ขึ้น Apps Script และยังไม่ได้ทดสอบบนระบบจริง** |
-| ชุดทดสอบ | `npm test` ผ่าน 36/36 (หลังบ้าน 32, ตรวจหน้าเว็บแบบคงที่ 4) |
+| ชุดทดสอบ | `npm test` ผ่าน 37/37 (หลังบ้าน 33, ตรวจหน้าเว็บแบบคงที่ 4) |
 
 ## 2. ไฟล์ที่แก้ใน Phase 4 (commit `bee2559` และรอบตรวจความพร้อมนี้)
 
@@ -51,7 +51,8 @@
 
 ## 4. งานถัดไป (เรียงตามลำดับ)
 
-0. **ย้ายบัญชี deploy (กำลังทำ 1 ธ.ค. 2569)**: `clasp logout` → `clasp login` ด้วยบัญชีกลาง → `rm .clasp.json` → `clasp create --type standalone --title "TA-Connect" --rootDir src` → `git checkout src/appsscript.json` → `clasp push -f` → ในหน้าแก้ไข (ล็อกอินบัญชีกลาง) รัน `setupAdmin` แล้ว `checkMail` → New deployment (Web app, Me, Anyone) → เข้าเว็บด้วยบัญชีกลาง แล้วเพิ่มอีเมลส่วนตัวและ @cmu.ac.th ของผู้ดูแลเป็น ADMIN ในหน้าผู้ใช้
+0. **ย้ายบัญชี deploy (กำลังทำ 1 ธ.ค. 2569)**: `clasp logout` → `clasp login` ด้วยบัญชีกลาง → `rm .clasp.json` → `clasp create --type standalone --title "TA-Connect" --rootDir src` → `git checkout src/appsscript.json` → `clasp push -f` → ในหน้าแก้ไข (ล็อกอินบัญชีกลาง) ตั้ง Script property `ADMIN_EMAILS` = อีเมล Gmail ส่วนตัวและ @cmu.ac.th ของผู้ดูแล (คนเดียวกัน) → รัน `setupAdmin` แล้ว `checkMail` → New deployment (Web app, Me, Anyone)
+   - บัญชีกลางมีหน้าที่**ส่งอีเมล OTP และเป็นเจ้าของไฟล์เท่านั้น** ไม่ใช่ผู้ดูแลในแอป (Kinom 1 ธ.ค. 2569) โปรเจกต์ใหม่สร้างแล้วและ push ครบ 19 ไฟล์
    - ถ้าอีเมล OTP ไม่มา: รัน `checkMail` (เพิ่มใน commit `6f49e28`) หน้าเว็บตอบ "ส่งแล้ว" เสมอแม้อีเมลไม่อยู่ใน Users
 1. **ผู้ดูแล (Kinom) อัปเดตระบบจริง** บน Mac: `cd ~/TA-Connect && git pull && git checkout src/appsscript.json && clasp push -f` (ต้องได้ `Pushed 19 files`) แล้ว Deploy → Manage deployments → แก้ deployment เดิม → New version
 2. **ทดสอบหลัง deploy** ตามตารางข้อ 6 ใน `docs/05-deploy.md` (รวม 5a, 5b) โดยเฉพาะ:

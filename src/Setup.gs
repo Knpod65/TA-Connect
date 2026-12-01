@@ -41,10 +41,21 @@ function setup() {
   });
 }
 
-/** เพิ่มหรืออัปเดตผู้ดูแลระบบ เช่น setupAdmin('someone@cmu.ac.th', 'ชื่อ นามสกุล') ไม่ใส่อีเมล = เจ้าของสคริปต์ */
+/**
+ * เพิ่มหรืออัปเดตผู้ดูแลระบบ เช่น setupAdmin('someone@cmu.ac.th', 'ชื่อ นามสกุล')
+ * กด Run โดยไม่ใส่อีเมล:
+ * - ถ้าตั้ง Script property ADMIN_EMAILS (คั่นด้วยจุลภาค) จะเพิ่มทุกอีเมลในนั้นเป็นผู้ดูแล
+ *   ใช้เมื่อบัญชีที่ deploy เป็นแค่บัญชีส่งอีเมล ไม่ใช่ผู้ดูแล
+ * - ถ้าไม่ได้ตั้ง จะเพิ่มเจ้าของสคริปต์
+ */
 function setupAdmin(email, displayName) {
   assertEditorRun_();
-  if (typeof email !== 'string' || !email) email = Session.getActiveUser().getEmail();
+  if (typeof email !== 'string' || !email) {
+    var list = String(PropertiesService.getScriptProperties().getProperty(CONFIG.PROP.ADMIN_EMAILS) || '')
+      .split(/[,\s]+/).filter(String);
+    if (list.length) return list.map(function (e) { return setupAdmin(e); }).join('\n');
+    email = Session.getActiveUser().getEmail();
+  }
   // ยังไม่เคยรัน setup() ก็สร้างฐานข้อมูลให้ก่อน (ลำดับการกด Run จึงไม่สำคัญ)
   if (!PropertiesService.getScriptProperties().getProperty(CONFIG.PROP.DB_ID)) setup();
   email = normalizeEmail_(email);
