@@ -121,3 +121,44 @@ function seedMajors_(ss) {
   });
   t.append(add);
 }
+
+/**
+ * ตรวจเรื่องอีเมล OTP: กด Run ในหน้าแก้ไข แล้วดู Execution log
+ * - บอกโควตาอีเมลที่เหลือวันนี้ และรายชื่ออีเมลที่ขอรหัสได้ (อยู่ใน Users และเปิดใช้งาน)
+ * - ส่งอีเมลทดสอบหน้าตาเดียวกับอีเมล OTP ไปที่บัญชีเจ้าของสคริปต์
+ * ระบบตอบหน้าเว็บว่า "ส่งแล้ว" เสมอแม้อีเมลไม่มีในระบบ (กันคนเดาอีเมล) จึงใช้ฟังก์ชันนี้ตรวจแทน
+ */
+function checkMail() {
+  assertEditorRun_();
+  if (!PropertiesService.getScriptProperties().getProperty(CONFIG.PROP.DB_ID)) setup();
+  var st = getSettings_();
+  var owner = normalizeEmail_(Session.getEffectiveUser().getEmail());
+  var quota = MailApp.getRemainingDailyQuota();
+  cacheRemove_(CONFIG.CACHE.KEY.USERS);
+  var users = getUsers_();
+  var active = users.filter(function (u) { return u.isActive; });
+  var lines = [
+    'บัญชีที่ส่งอีเมล (เจ้าของสคริปต์): ' + owner,
+    'โควตาอีเมลที่เหลือวันนี้: ' + quota + ' ฉบับ',
+    'ผู้ใช้ทั้งหมด ' + users.length + ' บัญชี เปิดใช้งาน ' + active.length + ' บัญชี',
+    'อีเมลที่ขอรหัสได้ (ต้องพิมพ์ให้ตรงตัวนี้):'
+  ].concat(active.slice(0, 30).map(function (u) { return '  - ' + u.email + ' [' + u.roles.join(',') + ']'; }));
+  if (active.length > 30) lines.push('  … และอีก ' + (active.length - 30) + ' บัญชี');
+  if (quota < 1) {
+    lines.push('ส่งอีเมลทดสอบไม่ได้: โควตาวันนี้หมดแล้ว (นับรวมทุกสคริปต์ในบัญชีนี้)');
+  } else {
+    var url = webAppUrl_();
+    var me = findUserByEmail_(owner) || { displayName: owner, email: owner };
+    MailApp.sendEmail({
+      to: owner,
+      subject: 'ทดสอบอีเมล ' + st.appTitle + ': 000000',
+      body: 'อีเมลทดสอบจาก checkMail() ถ้าได้รับ แปลว่าระบบส่งอีเมลได้ รหัสในอีเมลนี้ใช้เข้าสู่ระบบไม่ได้',
+      htmlBody: otpMailHtml_(me.displayName, '000000', st, url),
+      name: st.mailSenderName
+    });
+    lines.push('ส่งอีเมลทดสอบไปที่ ' + owner + ' แล้ว (หัวเรื่อง "ทดสอบอีเมล ' + st.appTitle + '") ถ้าไม่เห็นใน Inbox ให้ดู Spam และ All Mail');
+  }
+  var msg = lines.join('\n');
+  Logger.log(msg);
+  return msg;
+}

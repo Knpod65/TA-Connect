@@ -617,3 +617,15 @@ test('กด Run setupAdmin ก่อน setup ได้ ระบบสร้�
   env.ctx.setup();
   assert.equal([...env.books.values()].length, 1, 'no second database');
 });
+
+test('checkMail() บอกโควตา รายชื่อที่ขอรหัสได้ และส่งอีเมลทดสอบให้เจ้าของ', () => {
+  const env = makeEnv();
+  env.ctx.setup();
+  env.ctx.setupAdmin();
+  const before = env.stats.mails.length;
+  const msg = env.ctx.checkMail();
+  assert.match(msg, /owner@cmu\.ac\.th \[ADMIN\]/);
+  assert.match(msg, /โควตาอีเมลที่เหลือวันนี้/);
+  assert.equal(env.stats.mails.length, before + 1);
+  assert.equal(env.stats.mails[before].to, 'owner@cmu.ac.th');
+});
