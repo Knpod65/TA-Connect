@@ -1,0 +1,90 @@
+<script>
+/**
+ * View_Supervisor.html: หน้าผู้มอบหมายงาน (ดูอย่างเดียว)
+ * sup.list รายชื่อ TA ที่ดูแล · sup.ta รายละเอียด TA หนึ่งคน (ผู้ดูแลก็เปิดได้)
+ */
+(function () {
+  var ui = TA.ui, esc = ui.esc, app = TA.app;
+  var NAV = [['sup.list', 'TA ที่ดูแล']];
+
+  function roundCell(r) {
+    return '<div class="stack" style="gap:4px"><div class="between"><strong>ช่วงที่ ' + r.no + '</strong>' + ui.statusBadge(r) + '</div>' +
+      '<span>' + esc(r.minutesText) + ' <span class="small muted">· ' + r.logCount + ' บรรทัด</span></span>' +
+      '<span class="small muted">' + esc(r.rangeText) + (r.status === 'CONFIRMED' ? ' · ยืนยัน ' + esc(r.confirmedAtText) : '') + '</span>' +
+      (r.status === 'CONFIRMED' ? '<span class="small">' + (r.uploadedMarked ? 'TA แจ้งว่าอัปโหลดเข้า Teams แล้ว' : 'ยังไม่ได้แจ้งอัปโหลด') + '</span>' : '') + '</div>';
+  }
+
+  function progress(t) {
+    return '<div class="bar" role="progressbar" aria-label="ความคืบหน้าสู่เป้า" aria-valuemin="0" aria-valuemax="' + t.targetMinutes + '" aria-valuenow="' + t.totalMinutes + '"><span style="width:' + ui.pct(t.percent) + '%"></span></div>';
+  }
+
+  TA.route('sup.list', {
+    roles: ['SUPERVISOR'], title: 'TA ที่ดูแล',
+    render: function () {
+      ui.mount(app.shell(ui.loading(), { wide: true, nav: NAV }), { noFocus: true });
+      return TA.api('sup.tas').then(function (d) {
+        var cards = d.tas.length ? d.tas.map(function (ta) {
+          var t = ta.totals;
+          var recent = ta.recent.length ? ta.recent.map(function (l) {
+            return '<div class="log"><div class="stack" style="gap:2px;min-width:0"><span class="task">' + esc(l.task) + '</span><span class="small muted">' + esc(l.workDateText) + ' · ช่วงที่ ' + l.roundNo + '</span></div><span class="time">' + esc(l.minutesText) + '</span></div>';
+          }).join('') : '<p class="empty">ยังไม่ลงงาน</p>';
+          return '<section class="card" aria-label="' + esc(ta.name) + '">' +
+            '<div class="between"><div class="stack" style="gap:2px"><h2>' + esc(ta.name) + '</h2><span class="small muted">' + esc(ta.studentId) + '</span></div>' +
+            '<div class="stack" style="gap:2px;align-items:flex-end"><strong style="font-size:20px">' + esc(t.totalText) + '</strong>' +
+            '<span class="small muted">' + (t.reachedTarget ? 'ถึงเป้าแล้ว' : 'อีก ' + esc(t.remainingText)) + '</span></div></div>' +
+            progress(t) +
+            '<div class="grid2">' + roundCell(t.rounds[1]) + roundCell(t.rounds[2]) + '</div>' +
+            '<details><summary>งานล่าสุด</summary>' + recent + '</details>' +
+            '<button type="button" class="btn btn-ghost btn-sm" data-go="sup.ta" data-params="' + esc(JSON.stringify({ studentId: ta.studentId, back: 'sup.list' })) + '">ดูงานทั้งหมด</button>' +
+            '</section>';
+        }).join('') : '<div class="card"><p class="empty">ยังไม่มี TA ที่อยู่ในความดูแลของคุณในเทอมนี้ ถ้าคิดว่าไม่ถูกต้อง ติดต่อผู้ดูแลระบบ</p></div>';
+        var html = '<div class="between"><div class="stack" style="gap:2px"><h1>TA ที่ดูแล</h1><span class="small muted">ภาค ' + esc(d.termLabel) + ' · ' + d.tas.length + ' คน · ข้อมูล ณ ' + esc(d.asOfText) + '</span></div>' +
+          '<button type="button" class="btn btn-ghost btn-sm" data-act="refresh">รีเฟรช</button></div>' +
+          '<p class="small muted">หน้านี้ดูได้อย่างเดียว TA เป็นคนลงงานและยืนยันเอง แล้วนำ PDF มาให้คุณเซ็น</p>' +
+          '<div class="cards">' + cards + '</div>';
+        var root = ui.mount(app.shell(html, { wide: true, nav: NAV }));
+        ui.$('[data-act="refresh"]', root).onclick = function () { app.reload(); };
+      });
+    }
+  });
+
+  TA.route('sup.ta', {
+    roles: ['SUPERVISOR', 'ADMIN'], title: 'งานของ TA',
+    render: function (p) {
+      var nav = app.role === 'ADMIN' ? TA.adminNav : NAV;
+      ui.mount(app.shell(ui.loading(), { wide: true, nav: nav }), { noFocus: true });
+      return TA.api('sup.ta', { studentId: p.studentId }).then(function (d) {
+        var t = d.totals, sel = 0;
+        function draw() {
+          var list = d.logs.filter(function (l) { return !sel || l.roundNo === sel; });
+          var rows = list.length ? list.map(function (l) {
+            return '<tr><td data-label="วันที่">' + esc(l.workDateText) + '</td><td data-label="ช่วง">' + l.roundNo + '</td>' +
+              '<td data-label="ภาระงาน" class="wrap-text">' + esc(l.task) + '</td><td data-label="ทำให้">' + esc(l.doneFor || '-') + '</td>' +
+              '<td data-label="เวลา" class="num">' + esc(l.minutesText) + '</td></tr>';
+          }).join('') : '<tr><td colspan="5" class="empty">ไม่มีงาน</td></tr>';
+          var printBtns = [1, 2].filter(function (n) { return t.rounds[n].status === 'CONFIRMED'; }).map(function (n) {
+            return '<button type="button" class="btn btn-ghost btn-sm" data-print="' + n + '">PDF ช่วงที่ ' + n + '</button>';
+          }).join('') + (t.rounds[2].status === 'CONFIRMED' ? '<button type="button" class="btn btn-ghost btn-sm" data-print-term>PDF ภาพรวมเทอม</button>' : '');
+          var html = '<div class="row"><button type="button" class="icon-btn" data-go="' + esc(p.back || app.homeFor(app.role)) + '" aria-label="กลับ">' + ui.icon.back + '</button>' +
+            '<div class="stack" style="gap:2px"><h1>' + esc(d.student.name) + '</h1><span class="small muted">' + esc(d.student.studentId) + '</span></div></div>' +
+            '<section class="card"><div class="between"><span>รวมทั้งเทอม</span><strong style="font-size:22px">' + esc(t.totalText) + '</strong></div>' + progress(t) +
+            '<div class="grid2">' + roundCell(t.rounds[1]) + roundCell(t.rounds[2]) + '</div>' +
+            (printBtns ? '<div class="wrapflex">' + printBtns + '</div>' : '') + '</section>' +
+            '<div class="wrapflex" role="group" aria-label="กรองตามช่วง">' + [[0, 'ทั้งหมด'], [1, 'ช่วงที่ 1'], [2, 'ช่วงที่ 2']].map(function (c) {
+              return '<button type="button" class="chip" data-f="' + c[0] + '" aria-pressed="' + (sel === c[0]) + '">' + c[1] + '</button>';
+            }).join('') + '</div>' +
+            '<div class="table-box"><table class="data"><caption class="sr-only">งานที่ลงไว้</caption><thead><tr><th>วันที่</th><th>ช่วง</th><th>ภาระงาน</th><th>ทำให้</th><th class="num">เวลา</th></tr></thead><tbody>' + rows + '</tbody></table></div>';
+          var root = ui.mount(app.shell(html, { wide: true, nav: nav }), { keepScroll: sel !== 0, noFocus: sel !== 0 });
+          ui.$$('[data-f]', root).forEach(function (b) { b.onclick = function () { sel = Number(b.dataset.f); draw(); }; });
+          ui.$$('[data-print]', root).forEach(function (b) {
+            b.onclick = function () { app.go('print', { kind: 'round', roundNo: Number(b.dataset.print), studentId: d.student.studentId, back: 'sup.ta', backParams: p }); };
+          });
+          var pt = ui.$('[data-print-term]', root);
+          if (pt) pt.onclick = function () { app.go('print', { kind: 'term', studentId: d.student.studentId, back: 'sup.ta', backParams: p }); };
+        }
+        draw();
+      });
+    }
+  });
+})();
+</script>

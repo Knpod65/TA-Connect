@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>TA-Connect ผู้มอบหมายงาน</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Prompt:wght@500;600;700;800&amp;family=Noto+Sans+Thai:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+:root{
+--color-blurple:#5865f2;--color-blurple-dark:#3442d9;--color-blurple-hover:#8891f2;
+--color-refresh-blue:#161cbb;--color-navy:#1a2081;--color-black:#000000;--color-white:#ffffff;--color-off-white:#f6f6f6;
+--color-surface:rgba(255,255,255,0.1);--color-line:rgba(255,255,255,0.18);
+--color-text-primary:#ffffff;--color-text-muted:rgba(255,255,255,0.7);--color-text-on-light:#000000;
+--color-success:#52f180;--color-warning:#ffc94d;--color-danger:#ff8fa8;
+--font-heading:"Prompt","Noto Sans Thai",sans-serif;--font-body:"Noto Sans Thai","Prompt",sans-serif;
+--radius-button:28px;--radius-card:24px;--radius-field:16px;
+}
+body{margin:0;background:var(--color-navy)}
+a{color:var(--color-blurple-hover)}a:hover{color:var(--color-white)}
+.sky{background-color:var(--color-navy);background-image:radial-gradient(1.5px 1.5px at 14% 6%,var(--color-white) 50%,transparent 52%),radial-gradient(1px 1px at 84% 10%,var(--color-white) 50%,transparent 52%),radial-gradient(120% 40% at 50% 0%,var(--color-refresh-blue) 0%,transparent 70%)}
+button:focus-visible,a:focus-visible{outline:3px solid var(--color-blurple-hover);outline-offset:2px}
+</style>
+</helmet>
+<div class="sky" style="width:390px;height:844px;box-sizing:border-box;padding:20px 16px 24px;display:flex;flex-direction:column;gap:14px;font-family:var(--font-body);color:var(--color-text-primary);overflow-y:auto">
+<header style="display:flex;flex-direction:column;gap:4px">
+<span style="font-size:13px;color:var(--color-text-muted)">ภาค 2/2569 · อ.ตัวอย่าง ใจดี</span>
+<h1 style="margin:0;font-family:var(--font-heading);font-weight:800;font-size:26px;line-height:1.15">TA ในความดูแล</h1>
+<p style="margin:0;font-size:14px;line-height:1.5;color:var(--color-text-muted)">ดูงานที่ TA ลงไว้ได้ ยังไม่ต้องอนุมัติในระบบ เซ็นที่ PDF ที่ TA นำมาให้</p>
+</header>
+<sc-for list="{{ tas }}" as="t" hint-placeholder-count="3">
+<section style="background:var(--color-surface);border:1px solid var(--color-line);border-radius:var(--radius-card);overflow:hidden">
+<button type="button" aria-expanded="{{ t.expanded }}" onClick="{{ t.toggle }}" style="width:100%;text-align:left;background:transparent;border:0;color:var(--color-white);padding:16px;display:flex;flex-direction:column;gap:10px;cursor:pointer;font-family:var(--font-body)">
+<span style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><span style="font-family:var(--font-heading);font-weight:700;font-size:17px">{{ t.name }}</span><span style="font-size:13px;color:var(--color-text-muted)">{{ t.id }}</span></span>
+<span style="display:flex;justify-content:space-between;font-size:14px"><span>{{ t.total }} จาก 80 ชม.</span><span style="color:var(--color-text-muted)">{{ t.at }}</span></span>
+<span aria-hidden="true" style="display:block;height:8px;border-radius:4px;background:rgba(255,255,255,0.2);overflow:hidden"><span style="{{ t.bar }}"></span></span>
+<span style="display:flex;flex-wrap:wrap;gap:6px">
+<span style="{{ t.r1Style }}">ช่วง 1 · {{ t.r1 }}</span>
+<span style="{{ t.r2Style }}">ช่วง 2 · {{ t.r2 }}</span>
+</span>
+</button>
+<sc-if value="{{ t.open }}" hint-placeholder-val="{{ false }}">
+<div style="border-top:1px solid var(--color-line);padding:12px 16px 16px;display:flex;flex-direction:column;gap:10px">
+<span style="font-size:13px;font-weight:600;color:var(--color-text-muted)">งานล่าสุด</span>
+<sc-for list="{{ t.logs }}" as="l" hint-placeholder-count="3">
+<div style="display:flex;justify-content:space-between;gap:12px;font-size:14px;line-height:1.5"><span>{{ l.task }}<br><span style="font-size:12px;color:var(--color-text-muted)">{{ l.date }}</span></span><strong style="white-space:nowrap">{{ l.time }}</strong></div>
+</sc-for>
+</div>
+</sc-if>
+</section>
+</sc-for>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { open: 0 }; }
+  renderVals() {
+    const chip = (kind) => 'display:inline-block;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:600;' + (kind === 'ok' ? 'background:var(--color-success);color:var(--color-text-on-light)' : 'border:1px solid var(--color-line);color:var(--color-white)');
+    const data = [
+      { name: 'นักศึกษา ตัวอย่าง', id: '660610901', total: '52 ชม. 30 นาที', pct: 65.6, at: 'อัปเดต 27 พ.ย. 2026 13:03 น.', r1: 'ยืนยันแล้ว', r1k: 'ok', r2: 'กำลังลงงาน', r2k: '',
+        logs: [{ task: 'สรุปผลแบบประเมินรายวิชา', date: '20 ม.ค. 2027', time: '7 ชม. 15 นาที' }, { task: 'เตรียมสื่อนำเสนอสำหรับการบรรยาย', date: '13 ม.ค. 2027', time: '6 ชม. 30 นาที' }, { task: 'ช่วยคุมสอบและจัดชุดข้อสอบกลางภาค', date: '6 ม.ค. 2027', time: '8 ชม. 00 นาที' }] },
+      { name: 'สมมุติ ใจดี', id: '660610902', total: '82 ชม. 30 นาที', pct: 100, at: 'อัปเดต 10 มี.ค. 2027 18:05 น.', r1: 'ยืนยันแล้ว', r1k: 'ok', r2: 'ยืนยันแล้ว', r2k: 'ok', logs: [{ task: 'จัดทำรายงานการประชุม', date: '10 มี.ค. 2027', time: '3 ชม. 00 นาที' }] },
+      { name: 'ทดลอง รักเรียน', id: '660610903', total: '30 ชม. 45 นาที', pct: 38.4, at: 'อัปเดต 18 ม.ค. 2027 11:20 น.', r1: 'ยังไม่ยืนยัน', r1k: '', r2: 'ยังไม่ลงงาน', r2k: '', logs: [{ task: 'ถ่ายเอกสารประกอบการสอน', date: '18 ม.ค. 2027', time: '1 ชม. 30 นาที' }] }
+    ];
+    return {
+      tas: data.map((d, i) => ({
+        ...d, open: this.state.open === i, expanded: this.state.open === i ? 'true' : 'false',
+        bar: 'display:block;height:100%;width:' + d.pct + '%;border-radius:4px;background:' + (d.pct >= 100 ? 'var(--color-success)' : 'var(--color-white)'),
+        r1Style: chip(d.r1k), r2Style: chip(d.r2k),
+        toggle: () => this.setState({ open: this.state.open === i ? -1 : i })
+      }))
+    };
+  }
+}
+</script>
+</body>
+</html>

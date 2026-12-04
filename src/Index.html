@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <base target="_top">
+  <meta charset="utf-8">
+  <meta name="color-scheme" content="dark">
+  <title><?= appTitle ?></title>
+  <?!= include('Styles'); ?>
+</head>
+<body>
+  <div class="sky"><div id="app" aria-live="polite"><div class="loading" role="status">กำลังเปิด <?= appTitle ?>…</div></div></div>
+  <noscript><p style="padding:24px">ต้องเปิด JavaScript จึงจะใช้งานได้</p></noscript>
+  <script>
+    window.TA_APP_TITLE = <?= appTitle ?>;
+    window.TA_FACULTY = <?= facultyName ?>;
+  </script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" defer></script>
+  <?!= include('Assets'); ?>
+  <?!= include('Api'); ?>
+  <?!= include('App'); ?>
+  <?!= include('View_TA'); ?>
+  <?!= include('View_Supervisor'); ?>
+  <?!= include('View_Admin'); ?>
+  <?!= include('Print'); ?>
+</body>
+</html>

@@ -1,0 +1,271 @@
+<script>
+/**
+ * View_TA.html: หน้าของ TA (มือถือก่อน)
+ * ta.home หน้าแรก · ta.log ลงงาน/แก้งาน · ta.logs งานของฉัน
+ */
+(function () {
+  var ui = TA.ui, esc = ui.esc, app = TA.app;
+  var cache = { home: null };
+
+  function header(title, back) {
+    return '<header class="row">' +
+      (back ? '<button type="button" class="icon-btn" data-go="' + back + '" aria-label="กลับ">' + ui.icon.back + '</button>' : '') +
+      '<h1 style="font-size:22px">' + esc(title) + '</h1></header>';
+  }
+
+  function loadHome() {
+    return TA.api('ta.home').then(function (d) { cache.home = d; return d; });
+  }
+
+  /* ---------- หน้าแรก ---------- */
+  TA.route('ta.home', {
+    roles: ['TA'], title: 'หน้าแรก',
+    render: function () {
+      if (!cache.home) ui.mount(ui.skeleton(3), { noFocus: true });
+      return loadHome().then(function (d) {
+        var t = d.totals, me = app.me;
+        var warn = d.warnings.map(function (w) {
+          if (w.kind === 'upload') {
+            return '<div class="notice" role="status">' + ui.icon.warn + '<div class="stack"><p><strong>ช่วงที่ ' + w.roundNo + ' ยืนยันแล้ว</strong> นำ PDF ไปให้ผู้มอบหมายงานเซ็น แล้วอัปโหลดเข้า Assignment ใน Teams</p>' +
+              '<label class="check"><input type="checkbox" data-upload="' + w.roundNo + '">อัปโหลดเข้า Teams แล้ว</label></div></div>';
+          }
+          return '<div class="notice warn" role="alert">' + ui.icon.info + '<p>' + esc(w.text) + '</p></div>';
+        }).join('');
+        var rounds = d.rounds.map(function (r) {
+          var actions = '';
+          if (r.status === 'CONFIRMED') {
+            actions = '<div class="row"><button type="button" class="btn btn-primary btn-sm" style="flex:1" data-print="' + r.no + '">พิมพ์ PDF</button>' +
+              '<button type="button" class="btn btn-ghost btn-sm" style="flex:1" data-cancel="' + r.no + '">ยกเลิกการยืนยัน</button></div>' +
+              (r.uploadedMarked ? '<label class="check"><input type="checkbox" checked data-upload="' + r.no + '">อัปโหลดเข้า Teams แล้ว</label>' : '');
+          } else {
+            actions = '<button type="button" class="btn btn-secondary btn-sm" data-confirm="' + r.no + '"' + (r.canConfirm ? '' : ' disabled') + '>ยืนยันช่วงนี้</button>' +
+              (r.canConfirm ? '' : '<p class="small muted">ลงงานในช่วงนี้ก่อน จึงยืนยันได้</p>');
+          }
+          return '<section class="card" aria-label="ช่วงที่ ' + r.no + '">' +
+            '<div class="between"><h2>ช่วงที่ ' + r.no + '</h2>' + ui.statusBadge(r) + '</div>' +
+            '<div class="between small muted"><span>' + esc(r.rangeText) + '</span><strong style="color:#fff;font-size:15px">' + esc(r.minutesText) + '</strong></div>' +
+            (r.isLate && r.status === 'CONFIRMED' ? '<p class="small muted">ยืนยันหลังวันสิ้นสุดช่วง</p>' : '') +
+            actions + '</section>';
+        }).join('');
+        var html = '<header class="between"><div class="stack" style="gap:2px"><span class="small muted">ภาค ' + esc(d.termLabel) + '</span>' +
+          '<h1 style="font-size:22px">สวัสดี ' + esc(d.student.shortName || me.displayName) + '</h1></div>' +
+          '<button type="button" class="icon-btn" data-act="account" aria-label="บัญชีและออกจากระบบ">' + esc(ui.initials(d.student.shortName || me.displayName)) + '</button></header>' +
+          '<section class="hero-card" aria-label="ความคืบหน้าทั้งเทอม">' +
+          (ui.asset('cardBg') ? '<img class="bg" src="' + ui.asset('cardBg') + '" alt="" aria-hidden="true">' : '') +
+          (ui.asset('mascot') ? '<img class="mascot float" src="' + ui.asset('mascot') + '" alt="" aria-hidden="true">' : '') +
+          '<span style="font-size:14px;font-weight:600">ลงไปแล้วทั้งเทอม</span>' +
+          '<p class="big">' + esc(t.totalText) + '</p>' +
+          '<div class="bar" role="progressbar" aria-label="ความคืบหน้าสู่เป้า" aria-valuemin="0" aria-valuemax="' + t.targetMinutes + '" aria-valuenow="' + t.totalMinutes + '"><span style="width:' + ui.pct(t.percent) + '%"></span></div>' +
+          '<div class="between" style="font-size:14px"><span>เป้า ' + esc(Math.round(t.targetMinutes / 60)) + ' ชม.</span><strong>' +
+          (t.reachedTarget ? 'ถึงเป้าแล้ว' : 'อีก ' + esc(t.remainingText)) + '</strong></div></section>' +
+          warn + rounds +
+          '<div class="row"><button type="button" class="btn btn-ghost btn-sm" style="flex:1" data-go="ta.logs">ดูงานทั้งหมด</button>' +
+          (d.canPrintTerm ? '<button type="button" class="btn btn-ghost btn-sm" style="flex:1" data-print-term>PDF ภาพรวมเทอม</button>' : '') + '</div>' +
+          (d.student.supervisorName ? '<p class="small muted center" style="text-align:center">ผู้มอบหมายงาน ' + esc(d.student.supervisorName) + '</p>' : '') +
+          '<p class="small muted" style="text-align:center">อัปเดตล่าสุด ' + esc(d.asOfText) + '</p>' +
+          '<button type="button" class="btn btn-primary btn-fab" data-go="ta.log">' + ui.icon.plus + 'ลงงานใหม่</button>';
+        var root = ui.mount(app.shell(html), { noFocus: !!cache.shown });
+        cache.shown = true;
+        bindHome(root, d);
+      });
+    }
+  });
+
+  function bindHome(root, d) {
+    ui.$$('[data-upload]', root).forEach(function (cb) {
+      cb.onchange = function () {
+        cb.disabled = true;
+        TA.api('ta.markUploaded', { roundNo: Number(cb.dataset.upload), uploaded: cb.checked })
+          .then(function () { ui.toast(cb.checked ? 'บันทึกว่าอัปโหลดแล้ว' : 'ยกเลิกเครื่องหมายแล้ว', 'ok'); app.reload(); })
+          .catch(function (e) { cb.checked = !cb.checked; cb.disabled = false; ui.error(e); });
+      };
+    });
+    ui.$$('[data-confirm]', root).forEach(function (b) {
+      b.onclick = function () {
+        var n = Number(b.dataset.confirm), r = d.rounds[n - 1];
+        ui.confirm({
+          title: 'ยืนยันช่วงที่ ' + n + '?',
+          text: 'รวม ' + r.minutesText + ' จาก ' + r.logCount + ' บรรทัด หลังยืนยันจะแก้งานในช่วงนี้ไม่ได้ จนกว่าจะยกเลิกการยืนยัน จากนั้นพิมพ์ PDF ไปให้ผู้มอบหมายงานเซ็น',
+          ok: 'ยืนยันช่วงที่ ' + n
+        }).then(function (yes) {
+          if (!yes) return;
+          ui.busy(b, function () {
+            return TA.api('ta.confirmRound', { roundNo: n }).then(function (res) { ui.toast(res.message, 'ok'); return app.reload(); }).catch(ui.error);
+          }, 'กำลังยืนยัน…');
+        });
+      };
+    });
+    ui.$$('[data-cancel]', root).forEach(function (b) {
+      b.onclick = function () {
+        var n = Number(b.dataset.cancel);
+        ui.confirm({
+          title: 'ยกเลิกการยืนยันช่วงที่ ' + n + '?',
+          text: 'จะแก้งานในช่วงนี้ได้อีกครั้ง แต่ PDF ที่พิมพ์หรือเซ็นไปแล้วจะใช้ไม่ได้ ต้องยืนยันและพิมพ์ใหม่',
+          ok: 'ยกเลิกการยืนยัน', danger: true
+        }).then(function (yes) {
+          if (!yes) return;
+          ui.busy(b, function () {
+            return TA.api('ta.cancelRound', { roundNo: n }).then(function (res) { ui.toast(res.message, 'ok'); return app.reload(); }).catch(ui.error);
+          }, 'กำลังยกเลิก…');
+        });
+      };
+    });
+    ui.$$('[data-print]', root).forEach(function (b) {
+      b.onclick = function () { app.go('print', { kind: 'round', roundNo: Number(b.dataset.print), back: 'ta.home' }); };
+    });
+    var pt = ui.$('[data-print-term]', root);
+    if (pt) pt.onclick = function () { app.go('print', { kind: 'term', back: 'ta.home' }); };
+  }
+
+  /* ---------- ลงงาน / แก้งาน ---------- */
+  TA.route('ta.log', {
+    roles: ['TA'], title: 'ลงงาน',
+    render: function (p) {
+      var ready = cache.home ? Promise.resolve(cache.home) : (ui.mount(ui.skeleton(2), { noFocus: true }), loadHome());
+      return ready.then(function (d) { renderLogForm(d, p.log || null); });
+    }
+  });
+
+  function pickRound(d, date) {
+    var hit = d.rounds.filter(function (r) { return date >= r.start && date <= r.end && r.status !== 'CONFIRMED'; });
+    return hit.length ? hit[hit.length - 1].no : null;
+  }
+
+  function renderLogForm(d, log) {
+    var L = app.me.limits || { taskMaxWords: 1000, taskMaxChars: 8000, doneForMaxChars: 120 };
+    var editing = !!log;
+    var date = log ? log.workDate : d.today;
+    var roundNo = log ? log.roundNo : (pickRound(d, date) || (d.rounds[1].status !== 'CONFIRMED' ? 2 : 1));
+    var html = header(editing ? 'แก้งาน' : 'ลงงานใหม่', editing ? 'ta.logs' : 'ta.home') +
+      '<form id="f-log" class="stack" style="gap:14px" novalidate>' +
+      '<fieldset><legend>นับเข้าช่วงไหน</legend><div class="seg" role="group">' +
+      d.rounds.map(function (r) {
+        var locked = r.status === 'CONFIRMED';
+        return '<button type="button" data-round="' + r.no + '" aria-pressed="' + (r.no === roundNo) + '"' + (locked ? ' disabled title="ยืนยันแล้ว แก้ไม่ได้"' : '') + '>ช่วงที่ ' + r.no +
+          '<small>' + (locked ? 'ยืนยันแล้ว' : esc(r.rangeText)) + '</small></button>';
+      }).join('') + '</div><input type="hidden" name="roundNo" value="' + roundNo + '"></fieldset>' +
+      '<label class="lbl">วันที่ทำงาน<input class="field" type="date" name="workDate" max="' + esc(d.today) + '" value="' + esc(date) + '" required></label>' +
+      '<div id="date-warn"></div>' +
+      '<label class="lbl">ภาระงานที่ได้รับมอบหมาย<textarea class="field" name="task" rows="4" maxlength="' + L.taskMaxChars + '" placeholder="เช่น จัดเตรียมเอกสารประกอบการสอน วิชา…" required>' + esc(log ? log.task : '') + '</textarea>' +
+      '<span class="field-help" id="wc" style="align-self:flex-end"></span></label>' +
+      '<label class="lbl">ทำให้ใคร <span class="field-help">ไม่บังคับ ถ้าไม่ใส่ PDF ภาพรวมจะนับให้ผู้มอบหมายงาน</span><input class="field" name="doneFor" maxlength="' + L.doneForMaxChars + '" placeholder="ชื่ออาจารย์หรือหน่วยงาน" value="' + esc(log ? log.doneFor : '') + '"></label>' +
+      '<fieldset><legend>เวลาที่ใช้</legend><div class="grid2">' +
+      '<label class="timebox"><input class="field" type="number" name="hours" min="0" max="24" inputmode="numeric" aria-label="ชั่วโมง" value="' + (log ? log.hours : '') + '" placeholder="0">ชม.</label>' +
+      '<label class="timebox"><input class="field" type="number" name="mins" min="0" max="59" step="5" inputmode="numeric" aria-label="นาที" value="' + (log ? log.mins : '') + '" placeholder="0">นาที</label>' +
+      '</div></fieldset>' +
+      '<button type="submit" class="btn btn-primary" style="min-height:56px;font-size:17px;font-weight:700">' + (editing ? 'บันทึกการแก้ไข' : 'บันทึก') + '</button>' +
+      (editing ? '<button type="button" class="btn btn-ghost" data-del>ลบงานนี้</button>' : '') +
+      '<div id="saved"></div></form>';
+    var root = ui.mount(app.shell(html));
+    var f = ui.$('#f-log', root);
+
+    function checkDate() {
+      var v = f.workDate.value, n = Number(f.roundNo.value), r = d.rounds[n - 1], box = ui.$('#date-warn', root);
+      var msg = '';
+      if (v && v > d.today) msg = 'ลงงานล่วงหน้าไม่ได้ เลือกวันที่ไม่เกินวันนี้';
+      else if (v && r && (v < r.start || v > r.end)) {
+        var other = pickRound(d, v);
+        msg = 'วันที่นี้อยู่นอกช่วงที่ ' + n + ' (' + r.rangeText + ')' + (other && other !== n ? ' ลองเลือกช่วงที่ ' + other : ' ตรวจวันที่อีกครั้ง');
+      }
+      box.innerHTML = msg ? '<div class="notice warn" role="alert">' + ui.icon.info + '<span>' + esc(msg) + '</span></div>' : '';
+    }
+    function words() {
+      var n = ui.countWords(f.task.value);
+      var wc = ui.$('#wc', root);
+      wc.textContent = ui.num(n) + ' / ' + ui.num(L.taskMaxWords) + ' คำ';
+      wc.style.color = n > L.taskMaxWords ? 'var(--color-danger)' : '';
+    }
+    ui.$$('[data-round]', root).forEach(function (b) {
+      b.onclick = function () {
+        f.roundNo.value = b.dataset.round;
+        ui.$$('[data-round]', root).forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+        checkDate();
+      };
+    });
+    f.workDate.onchange = function () {
+      var auto = pickRound(d, f.workDate.value);
+      var cur = Number(f.roundNo.value), r = d.rounds[cur - 1];
+      if (auto && !(f.workDate.value >= r.start && f.workDate.value <= r.end)) {
+        var btn = ui.$('[data-round="' + auto + '"]', root);
+        if (btn) btn.click();
+      }
+      checkDate();
+    };
+    f.task.oninput = words;
+    words(); checkDate();
+
+    f.onsubmit = function (e) {
+      e.preventDefault();
+      var data = ui.formData(f);
+      data.roundNo = Number(data.roundNo);
+      if (log) data.logId = log.logId;
+      ui.busy(f.querySelector('button[type="submit"]'), function () {
+        return TA.api('ta.saveLog', data).then(function (res) {
+          cache.home = null;
+          ui.fieldErrors(f, null);
+          if (editing) { ui.toast(res.message, 'ok'); return app.go('ta.logs', { roundNo: res.roundNo }); }
+          ui.$('#saved', root).innerHTML = '<div class="notice ok" role="status">' + ui.icon.check + '<span>' + esc(res.message) + '</span></div>' +
+            '<div class="row" style="margin-top:10px"><button type="button" class="btn btn-ghost btn-sm" style="flex:1" data-go="ta.home">กลับหน้าแรก</button></div>';
+          f.task.value = ''; f.hours.value = ''; f.mins.value = '';
+          words();
+          f.task.focus();
+        }).catch(function (err) {
+          if (!ui.fieldErrors(f, err)) ui.error(err);
+        });
+      });
+    };
+    var del = ui.$('[data-del]', root);
+    if (del) del.onclick = function () {
+      ui.confirm({ title: 'ลบงานนี้?', text: log.workDateText + ' · ' + log.minutesText, ok: 'ลบ', danger: true }).then(function (yes) {
+        if (!yes) return;
+        ui.busy(del, function () {
+          return TA.api('ta.deleteLog', { logId: log.logId }).then(function () {
+            cache.home = null; ui.toast('ลบแล้ว', 'ok'); return app.go('ta.logs', { roundNo: log.roundNo });
+          }).catch(ui.error);
+        }, 'กำลังลบ…');
+      });
+    };
+  }
+
+  /* ---------- งานของฉัน ---------- */
+  TA.route('ta.logs', {
+    roles: ['TA'], title: 'งานของฉัน',
+    render: function (p) {
+      ui.mount(app.shell(header('งานของฉัน', 'ta.home') + ui.loading()), { noFocus: true });
+      return Promise.all([cache.home ? Promise.resolve(cache.home) : loadHome(), TA.api('ta.logs', {})]).then(function (res) {
+        var d = res[0], logs = res[1].logs;
+        var sel = Number(p.roundNo) || 0;
+        function draw() {
+          var list = logs.filter(function (l) { return !sel || l.roundNo === sel; });
+          var body = list.length ? list.map(function (l) {
+            var r = d.rounds[l.roundNo - 1];
+            var locked = r && r.status === 'CONFIRMED';
+            return '<div class="log"><div class="stack" style="gap:2px;min-width:0"><span class="task">' + esc(l.task) + '</span>' +
+              '<span class="small muted">' + esc(l.workDateText) + ' · ช่วงที่ ' + l.roundNo + (l.doneFor ? ' · ทำให้ ' + esc(l.doneFor) : '') + '</span></div>' +
+              '<div class="stack" style="gap:4px;align-items:flex-end"><span class="time">' + esc(l.minutesText) + '</span>' +
+              (locked ? '<span class="small muted">ยืนยันแล้ว</span>' : '<button type="button" class="link-btn" data-edit="' + esc(l.logId) + '">แก้</button>') + '</div></div>';
+          }).join('') : '<p class="empty">ยังไม่มีงาน' + (sel ? 'ในช่วงที่ ' + sel : '') + '</p>';
+          var html = header('งานของฉัน', 'ta.home') +
+            '<div class="wrapflex" role="group" aria-label="กรองตามช่วง">' +
+            [[0, 'ทั้งหมด'], [1, 'ช่วงที่ 1'], [2, 'ช่วงที่ 2']].map(function (c) {
+              return '<button type="button" class="chip" data-f="' + c[0] + '" aria-pressed="' + (sel === c[0]) + '">' + c[1] + '</button>';
+            }).join('') + '</div>' +
+            '<section class="card" aria-label="รายการงาน">' + body + '</section>' +
+            '<button type="button" class="btn btn-primary btn-fab" data-go="ta.log">' + ui.icon.plus + 'ลงงานใหม่</button>';
+          var root = ui.mount(app.shell(html), { noFocus: true, keepScroll: true });
+          ui.$$('[data-f]', root).forEach(function (b) { b.onclick = function () { sel = Number(b.dataset.f); draw(); }; });
+          ui.$$('[data-edit]', root).forEach(function (b) {
+            b.onclick = function () {
+              var l = logs.filter(function (x) { return x.logId === b.dataset.edit; })[0];
+              app.go('ta.log', { log: l });
+            };
+          });
+        }
+        draw();
+      });
+    }
+  });
+
+  TA.taCache = cache;
+})();
+</script>

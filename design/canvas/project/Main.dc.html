@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>TA-Connect เข้าสู่ระบบ</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Prompt:wght@500;600;700;800&amp;family=Noto+Sans+Thai:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+:root{
+--color-blurple:#5865f2;--color-blurple-dark:#3442d9;--color-blurple-hover:#8891f2;
+--color-refresh-blue:#161cbb;--color-navy:#1a2081;--color-black:#000000;--color-white:#ffffff;--color-off-white:#f6f6f6;
+--color-surface:rgba(255,255,255,0.1);--color-surface-hover:rgba(255,255,255,0.08);--color-line:rgba(255,255,255,0.18);
+--color-text-primary:#ffffff;--color-text-muted:rgba(255,255,255,0.7);--color-text-on-light:#000000;
+--color-success:#52f180;--color-warning:#ffc94d;--color-danger:#ff8fa8;
+--font-heading:"Prompt","Noto Sans Thai",sans-serif;--font-body:"Noto Sans Thai","Prompt",sans-serif;
+--radius-button:28px;--radius-card:24px;--radius-field:16px;
+}
+body{margin:0;background:var(--color-navy)}
+a{color:var(--color-blurple-hover)}a:hover{color:var(--color-white)}
+.sky{background-color:var(--color-navy);background-image:radial-gradient(1.5px 1.5px at 12% 18%,var(--color-white) 50%,transparent 52%),radial-gradient(1px 1px at 78% 9%,var(--color-white) 50%,transparent 52%),radial-gradient(1.5px 1.5px at 88% 34%,var(--color-white) 50%,transparent 52%),radial-gradient(1px 1px at 30% 62%,var(--color-white) 50%,transparent 52%),radial-gradient(1px 1px at 64% 80%,var(--color-white) 50%,transparent 52%),radial-gradient(120% 60% at 50% 0%,var(--color-refresh-blue) 0%,transparent 70%)}
+@keyframes ta-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)}}
+@keyframes ta-twinkle{0%,100%{opacity:.4;transform:scale(1)}50%{opacity:1;transform:scale(1.1)}}
+@keyframes ta-spin{to{transform:rotate(360deg)}}
+.float{animation:ta-float 3.2s ease-in-out infinite}
+.twinkle{animation:ta-twinkle 3s ease-in-out infinite}
+.spin{animation:ta-spin .8s linear infinite}
+.pill{transition:transform .2s ease,background .2s ease}
+.pill:hover{transform:scale(1.02)}
+input:focus-visible,a:focus-visible,button:focus-visible{outline:3px solid var(--color-blurple-hover);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){.float,.twinkle,.spin{animation:none}.pill:hover{transform:none}}
+</style>
+</helmet>
+<div class="sky" style="width:390px;height:844px;box-sizing:border-box;padding:20px 20px 28px;display:flex;flex-direction:column;gap:20px;font-family:var(--font-body);color:var(--color-text-primary);position:relative;overflow:hidden">
+<div style="display:flex;align-items:center;gap:10px">
+<svg aria-hidden="true" width="32" height="32" viewBox="0 0 32 32"><rect width="32" height="32" rx="10" fill="var(--color-blurple)"></rect><path d="M9 11h14M16 11v12M11 19l5 4 5-4" stroke="var(--color-white)" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+<span style="font-family:var(--font-heading);font-weight:800;font-size:20px;letter-spacing:-0.01em">TA-CONNECT</span>
+</div>
+<div style="position:relative">
+<img src="/_blob/e1d1e2bcecaa6af2d43445d9b084d215" alt="ภาพประกอบตัวการ์ตูนนั่งทำงานกับแล็ปท็อปใต้ท้องฟ้ากลางคืน" style="display:block;width:100%;height:210px;object-fit:cover;border-radius:var(--radius-card)">
+<img class="float" src="/_blob/9fe59a972a3329a8ef63a081f3d11c8f" alt="" aria-hidden="true" style="position:absolute;right:-6px;bottom:-26px;width:92px;height:92px;border-radius:46px">
+<svg class="twinkle" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" style="position:absolute;left:14px;top:-8px"><path d="M12 0l3 9 9 3-9 3-3 9-3-9-9-3 9-3z" fill="var(--color-white)"></path></svg>
+</div>
+<div style="display:flex;flex-direction:column;gap:8px;margin-top:6px">
+<h1 style="margin:0;font-family:var(--font-heading);font-weight:800;font-size:30px;line-height:1.15;letter-spacing:-0.01em">ลงชั่วโมงช่วยงาน<br>ได้ทุกวัน ทุกที่</h1>
+<p style="margin:0;font-size:16px;line-height:1.6;color:var(--color-text-muted)">ระบบลงงานของนักศึกษาช่วยงาน คณะรัฐศาสตร์และรัฐประศาสนศาสตร์</p>
+</div>
+<sc-if value="{{ isEmail }}" hint-placeholder-val="{{ true }}">
+<div style="display:flex;flex-direction:column;gap:12px;background:var(--color-surface);border:1px solid var(--color-line);border-radius:var(--radius-card);padding:18px">
+<label for="email" style="font-size:14px;font-weight:600">อีเมลมหาวิทยาลัย</label>
+<input id="email" type="email" inputmode="email" autocomplete="email" placeholder="ชื่อ@cmu.ac.th" value="{{ email }}" onChange="{{ onEmail }}" style="height:52px;box-sizing:border-box;padding:0 18px;border-radius:var(--radius-field);border:1px solid var(--color-line);background:var(--color-navy);color:var(--color-text-primary);font-family:var(--font-body);font-size:16px">
+<button type="button" class="pill" onClick="{{ sendCode }}" disabled="{{ sending }}" style="height:52px;border:0;border-radius:var(--radius-button);background:var(--color-white);color:var(--color-text-on-light);font-family:var(--font-heading);font-weight:600;font-size:17px;display:flex;align-items:center;justify-content:center;gap:10px;cursor:pointer">
+<sc-if value="{{ sending }}" hint-placeholder-val="{{ false }}"><svg class="spin" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" stroke="var(--color-blurple-dark)" stroke-width="3" fill="none" stroke-dasharray="40 20"></circle></svg></sc-if>
+{{ sendLabel }}
+</button>
+<p style="margin:0;font-size:13px;line-height:1.5;color:var(--color-text-muted)">ระบบจะส่งรหัส 6 หลักไปที่อีเมลนี้ ไม่ต้องตั้งรหัสผ่าน</p>
+</div>
+</sc-if>
+<sc-if value="{{ isOtp }}" hint-placeholder-val="{{ false }}">
+<div style="display:flex;flex-direction:column;gap:12px;background:var(--color-surface);border:1px solid var(--color-line);border-radius:var(--radius-card);padding:18px">
+<p style="margin:0;font-size:14px;line-height:1.5">ส่งรหัสไปที่ <strong>{{ email }}</strong> แล้ว ใช้ได้ 10 นาที</p>
+<label for="otp" style="font-size:14px;font-weight:600">รหัส 6 หลัก</label>
+<input id="otp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••" style="height:56px;box-sizing:border-box;padding:0 18px;border-radius:var(--radius-field);border:1px solid var(--color-line);background:var(--color-navy);color:var(--color-text-primary);font-family:var(--font-heading);font-size:26px;font-weight:700;letter-spacing:0.5em;text-align:center">
+<a href="Home.dc.html" class="pill" style="height:52px;border-radius:var(--radius-button);background:var(--color-blurple-dark);color:var(--color-white);font-family:var(--font-heading);font-weight:600;font-size:17px;display:flex;align-items:center;justify-content:center;text-decoration:none">เข้าสู่ระบบ</a>
+<div style="display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--color-text-muted)">
+<button type="button" onClick="{{ back }}" style="background:none;border:0;color:var(--color-blurple-hover);font-family:var(--font-body);font-size:13px;padding:10px 0;cursor:pointer">เปลี่ยนอีเมล</button>
+<span>ส่งรหัสอีกครั้งได้ใน 0:45</span>
+</div>
+</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { step: 'email', sending: false, email: 'student.example@cmu.ac.th' }; }
+  renderVals() {
+    const s = this.state;
+    return {
+      isEmail: s.step === 'email',
+      isOtp: s.step === 'otp',
+      sending: s.sending,
+      email: s.email,
+      sendLabel: s.sending ? 'กำลังส่งรหัส…' : 'ขอรหัส 6 หลัก',
+      onEmail: (e) => this.setState({ email: e.target.value }),
+      sendCode: () => {
+        if (this.state.sending) return;
+        this.setState({ sending: true });
+        setTimeout(() => this.setState({ sending: false, step: 'otp' }), 1200);
+      },
+      back: () => this.setState({ step: 'email' })
+    };
+  }
+}
+</script>
+</body>
+</html>
